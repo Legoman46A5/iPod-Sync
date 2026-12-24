@@ -1,0 +1,443 @@
+"""Interface graphique (PySide6). Toute la logique reste dans le moteur (sync.py)."""
+import sys
+import traceback
+
+from PySide6.QtCore import QSize, Qt, QThread, QTimer, Signal
+from PySide6.QtGui import QIcon, QImage, QPixmap
+from PySide6.QtWidgets import (
+    QAbstractItemView, QApplication, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
+    QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
+    QPlainTextEdit, QProgressBar, QPushButton, QTableWidget, QTableWidgetItem, QTabWidget,
+    QVBoxLayout, QWidget)
+
+from . import device, sync
+from .artwork import stride_pixels
+from .cli import collect_info
+from .gui_youtube import YouTubePage
+
+AUDIO = (".mp3", ".m4a", ".aac", ".wav", ".aif", ".aiff", ".flac", ".ogg", ".opus")
+FIELDS = (("Titre", "title"), ("Artiste", "artist"), ("Album", "album"),
+          ("Artiste de l'album", "album_artist"), ("Genre", "genre"),
+          ("Année", "year"), ("N° de piste", "track_number"))
+
+
+class Worker(QThread):
+    log = Signal(str)
+    progress = Signal(int)
+    done = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, job):
+        super().__init__()
+        self.job = job
+
+    def run(self):
+        try:
+            with device.Device() as dev:
+                self.done.emit(self.job(dev, self))
+        except Exception as e:
+            self.log.emit(traceback.format_exc())
+            self.failed.emit(str(e))
+
+    def report(self, done, total):
+        self.progress.emit(int(done * 1000 / total) if total else 0)
+
+
+def thumbnail(data):
+    side = 88
+    stride = stride_pixels(side) * 2
+    if len(data) < stride * side:
+        return QIcon()
+    image = QImage(data, side, side, stride, QImage.Format_RGB555)
+    return QIcon(QPixmap.fromImage(image.copy()))
+
+
+class Window(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("iPod Sync")
+        self.resize(960, 800)
+        self.setAcceptDrops(True)
+        self.worker, self.connected, self.data = None, False, None
+        self.checked = set()  # pid cochés, conservés quand la recherche filtre la liste
+
+        self.status = QLabel("Recherche de l'iPod…")
+        self.storage = QProgressBar()
+        self.storage.setFormat("")
+        self.search = QLineEdit(placeholderText="Rechercher un titre, un artiste, un album")
+        self.search.textChanged.connect(self.fill)
+
+        self.table = QTableWidget(0, 5)
+        self.table.setHorizontalHeaderLabels(["", "Titre", "Artiste", "Album", "Durée"])
+        self.table.setIconSize(QSize(44, 44))
+        self.table.verticalHeader().setDefaultSectionSize(50)
+        self.table.verticalHeader().hide()
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.Stretch)
+        for column, width in ((0, 84), (4, 70)):
+            header.setSectionResizeMode(column, QHeaderView.Fixed)
+            self.table.setColumnWidth(column, width)
+        self.table.itemDoubleClicked.connect(lambda *_: self.edit())
+
+        self.table.itemChanged.connect(self.check_changed)
+        self.table.itemSelectionChanged.connect(self.update_delete)
+
+        selection = QHBoxLayout()
+        self.check_all = QPushButton("Tout cocher")
+        self.check_all.clicked.connect(lambda: self.set_checks(True))
+        uncheck = QPushButton("Tout décocher")
+        uncheck.clicked.connect(lambda: self.set_checks(False))
+        self.count = QLabel()
+        for widget in (self.check_all, uncheck, self.count):
+            selection.addWidget(widget)
+        selection.addStretch()
+
+        buttons = QHBoxLayout()
+        self.buttons = []
+        for text, slot in (("Ajouter de la musique…", self.choose), ("Supprimer", self.delete),
+                           ("Modifier…", self.edit), ("Pochette…", self.cover),
+                           ("Exporter…", self.export), ("Listes de lecture ▾", self.playlists),
+                           ("Actualiser", self.refresh)):
+            button = QPushButton(text)
+            button.clicked.connect(slot)
+            buttons.addWidget(button)
+            self.buttons.append(button)
+        self.delete_button = self.buttons[1]
+
+        drop = QLabel("Glissez vos fichiers audio n'importe où dans cette fenêtre")
+        drop.setAlignment(Qt.AlignCenter)
+        drop.setStyleSheet("border: 2px dashed palette(mid); border-radius: 8px; padding: 10px;")
+        self.progress = QProgressBar(maximum=1000)
+        self.progress.hide()
+        self.journal = QPlainTextEdit(readOnly=True, maximumBlockCount=500)
+        self.journal.setMaximumHeight(80)
+
+        library_page = QWidget()
+        page = QVBoxLayout(library_page)
+        page.addWidget(self.search)
+        page.addLayout(selection)
+        page.addWidget(self.table)
+        page.addLayout(buttons)
+
+        self.tabs = QTabWidget()
+        self.tabs.addTab(library_page, "Mon iPod")
+        self.youtube = YouTubePage(self.journal_line)
+        self.tabs.addTab(self.youtube, "YouTube Music")
+
+        layout = QVBoxLayout()
+        for widget in (self.status, self.storage, self.tabs):
+            layout.addWidget(widget)
+        self.tabs.currentChanged.connect(lambda tab: drop.setVisible(tab == 0))
+        for widget in (drop, self.progress, QLabel("Journal de diagnostic"), self.journal):
+            layout.addWidget(widget)
+        central = QWidget()
+        central.setLayout(layout)
+        self.setCentralWidget(central)
+
+        self.timer = QTimer(self, interval=3000)
+        self.timer.timeout.connect(self.poll)
+        self.timer.start()
+        self.pump = QTimer(self, interval=500)
+        self.pump.timeout.connect(self.send_downloads)
+        self.pump.start()
+        self.set_enabled(False)
+        QTimer.singleShot(0, self.poll)
+
+    # --- tâches -----------------------------------------------------------
+    def busy(self):
+        return self.worker is not None
+
+    def set_enabled(self, on):
+        for button in self.buttons:
+            button.setEnabled(on)
+
+    def run(self, job, message, then=None, failed=None):
+        if self.busy():
+            return
+        self.journal.appendPlainText(message)
+        self.set_enabled(False)
+        self.progress.setValue(0)
+        self.progress.show()
+        worker = self.worker = Worker(job)
+        outcome = {}
+        worker.log.connect(self.journal.appendPlainText)
+        worker.progress.connect(self.progress.setValue)
+        worker.done.connect(lambda result: outcome.update(result=result))
+        worker.failed.connect(lambda text: outcome.update(error=text))
+
+        def finished():
+            self.worker = None
+            self.progress.hide()
+            self.set_enabled(self.connected)
+            if "error" in outcome:
+                if failed:
+                    failed(outcome["error"])
+                QMessageBox.warning(self, "iPod Sync", outcome["error"])
+            elif then:
+                then(outcome.get("result"))
+
+        worker.finished.connect(finished)
+        worker.start()
+
+    def poll(self):
+        if self.busy():
+            return
+        connected = bool(device.list_udids())
+        if connected != self.connected:
+            self.connected = connected
+            self.set_enabled(connected)
+            if connected:
+                self.refresh()
+            else:
+                self.data = None
+                self.fill()
+        if not connected:
+            self.status.setText("● Aucun iPod connecté — branchez-le en USB")
+
+    def refresh(self):
+        def job(dev, worker):
+            return collect_info(dev), sync.snapshot(dev)
+
+        def then(result):
+            info, self.data = result
+            disk = info.get("disque") or {}
+            total, free = disk.get("TotalDataCapacity", 0), disk.get("AmountDataAvailable", 0)
+            self.status.setText(f"● {info.get('DeviceName')} connecté — iOS "
+                                f"{info.get('ProductVersion')} — {len(self.data['morceaux'])} morceau(x)")
+            self.storage.setMaximum(1000)
+            self.storage.setValue(int((total - free) * 1000 / total) if total else 0)
+            self.storage.setFormat(f"{free / 1e9:.2f} Go libres sur {total / 1e9:.2f} Go")
+            self.fill()
+
+        self.run(job, "Lecture de la bibliothèque…", then)
+
+    def fill(self):
+        tracks = self.data["morceaux"] if self.data else []
+        query = self.search.text().casefold()
+        tracks = [t for t in tracks if query in " ".join(
+            str(t[k] or "") for k in ("titre", "artiste", "album")).casefold()]
+        if self.data:
+            self.checked &= {t["pid"] for t in self.data["morceaux"]}
+        self.table.blockSignals(True)
+        self.table.setRowCount(len(tracks))
+        for row, t in enumerate(tracks):
+            seconds = int(t["duree_ms"] // 1000)
+            values = ["", t["titre"], t["artiste"] or "", t["album"] or "",
+                      f"{seconds // 60}:{seconds % 60:02d}"]
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                if column == 0:
+                    item.setData(Qt.UserRole, t["pid"])
+                    item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+                    item.setCheckState(Qt.Checked if t["pid"] in self.checked else Qt.Unchecked)
+                    data = self.data["vignettes"].get(t["image"])
+                    if data:
+                        item.setIcon(thumbnail(data))
+                self.table.setItem(row, column, item)
+        self.table.blockSignals(False)
+        self.update_delete()
+
+    def selected(self):
+        """Les morceaux cochés ; à défaut, les lignes surlignées."""
+        if self.checked and self.data:
+            return [t["pid"] for t in self.data["morceaux"] if t["pid"] in self.checked]
+        rows = sorted({i.row() for i in self.table.selectedIndexes()})
+        return [self.table.item(r, 0).data(Qt.UserRole) for r in rows]
+
+    def check_changed(self, item):
+        if item.column() == 0:
+            pid = item.data(Qt.UserRole)
+            if item.checkState() == Qt.Checked:
+                self.checked.add(pid)
+            else:
+                self.checked.discard(pid)
+            self.update_delete()
+
+    def set_checks(self, on):
+        """Coche les morceaux affichés, ou décoche tout."""
+        if on:
+            self.checked |= {self.table.item(r, 0).data(Qt.UserRole)
+                             for r in range(self.table.rowCount())}
+        else:
+            self.checked.clear()
+            self.table.clearSelection()
+        self.fill()
+
+    def update_delete(self):
+        number = len(self.selected())
+        self.delete_button.setText(f"Supprimer ({number})" if number > 1 else "Supprimer")
+        self.count.setText(f"{len(self.checked)} coché(s)" if self.checked else "")
+
+    def change(self, action, message):
+        """Lance une écriture sur l'iPod puis relit la bibliothèque."""
+        def job(dev, worker):
+            action(dev, collect_info(dev), worker)
+
+        self.run(job, message, lambda _: self.refresh())
+
+    def journal_line(self, text):
+        self.journal.appendPlainText(text)
+
+    def send_downloads(self):
+        """Envoie sur l'iPod ce que la file d'attente a fini de télécharger."""
+        queue = self.youtube.queue
+        self.youtube.refresh_queue()
+        if self.busy() or not self.connected:
+            return
+        batch = queue.take_batch()
+        if not batch:
+            return
+        paths = [j.path for j in batch]
+
+        def job(dev, worker):
+            sync.add_files(dev, collect_info(dev), paths, log=worker.log.emit,
+                           progress=worker.report)
+
+        def then(_):
+            queue.finish(batch)
+            self.refresh()
+
+        self.run(job, f"Envoi de {len(batch)} morceau(x) vers l'iPod…", then,
+                 failed=lambda error: queue.finish(batch, error))
+
+    # --- actions ----------------------------------------------------------
+    def add(self, paths):
+        if paths and self.connected:
+            self.change(lambda d, i, w: sync.add_files(
+                d, i, paths, log=w.log.emit, progress=w.report), f"Ajout de {len(paths)} fichier(s)…")
+
+    def choose(self):
+        pattern = " ".join(f"*{e}" for e in AUDIO)
+        paths, _ = QFileDialog.getOpenFileNames(self, "Ajouter de la musique", "", f"Audio ({pattern})")
+        self.add(paths)
+
+    def dragEnterEvent(self, event):
+        if self.connected and not self.busy() and event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        paths = [u.toLocalFile() for u in event.mimeData().urls()]
+        self.add([p for p in paths if p.lower().endswith(AUDIO)])
+
+    def delete(self):
+        pids = self.selected()
+        if not pids:
+            return
+        titles = [t["titre"] for t in self.data["morceaux"] if t["pid"] in set(pids)]
+        shown = "\n".join(f"• {t}" for t in titles[:10])
+        if len(titles) > 10:
+            shown += f"\n… et {len(titles) - 10} autre(s)"
+        if QMessageBox.question(
+                self, "Supprimer", f"Supprimer définitivement {len(pids)} morceau(x) de l'iPod ?\n\n"
+                f"{shown}\n\n"
+                "Les fichiers audio ne sont pas sauvegardés : exportez-les d'abord si besoin."
+                ) == QMessageBox.Yes:
+            self.change(lambda d, i, w: sync.remove_tracks(d, i, pids, log=w.log.emit), "Suppression…")
+
+    def cover(self):
+        pids = self.selected()
+        if not pids:
+            return
+        path, _ = QFileDialog.getOpenFileName(self, "Choisir une pochette", "",
+                                              "Images (*.jpg *.jpeg *.png)")
+        if path:
+            self.change(lambda d, i, w: sync.set_cover(d, i, path, pids, log=w.log.emit),
+                        "Envoi de la pochette…")
+
+    def export(self):
+        pids = self.selected()
+        if not pids:
+            return
+        dest = QFileDialog.getExistingDirectory(self, "Exporter vers")
+        if dest:
+            self.run(lambda d, w: sync.export_tracks(d, pids, dest, log=w.log.emit,
+                                                     progress=w.report), "Export…")
+
+    def edit(self):
+        pids = self.selected()
+        if len(pids) != 1 or self.busy():
+            return
+        current = next(t for t in self.data["morceaux"] if t["pid"] == pids[0])
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Modifier le morceau")
+        form = QFormLayout(dialog)
+        form.addRow(QLabel("Laissez vide un champ à ne pas changer."))
+        hints = {"title": current["titre"], "artist": current["artiste"], "album": current["album"]}
+        edits = {}
+        for label, field in FIELDS:
+            edits[field] = QLineEdit(placeholderText=hints.get(field) or "")
+            form.addRow(label, edits[field])
+        box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        box.accepted.connect(dialog.accept)
+        box.rejected.connect(dialog.reject)
+        form.addRow(box)
+        if dialog.exec() != QDialog.Accepted:
+            return
+        changes = {}
+        for field, edit in edits.items():
+            text = edit.text().strip()
+            if not text:
+                continue
+            if field in ("year", "track_number"):
+                if not text.isdigit():
+                    QMessageBox.warning(self, "iPod Sync", "L'année et la piste sont des nombres.")
+                    return
+                changes[field] = int(text)
+            else:
+                changes[field] = text
+        if changes:
+            self.change(lambda d, i, w: sync.edit_track(d, i, pids[0], changes, log=w.log.emit),
+                        "Modification…")
+
+    def playlists(self):
+        if not self.data:
+            return
+        pids, menu = self.selected(), QMenu(self)
+
+        def save(name, content):
+            self.change(lambda d, i, w: sync.save_playlist(d, i, name, content, log=w.log.emit),
+                        f"Mise à jour de la liste « {name} »…")
+
+        def create():
+            name, ok = QInputDialog.getText(self, "Nouvelle liste", "Nom de la liste :")
+            if ok and name.strip():
+                save(name.strip(), pids)
+
+        menu.addAction("Nouvelle liste avec la sélection…", create)
+        for playlist in self.data["listes"]:
+            name, content = playlist["nom"], playlist["morceaux"]
+            sub = menu.addMenu(f"{name} ({len(content)})")
+            sub.addAction("Ajouter la sélection", lambda n=name, c=content: save(
+                n, c + [p for p in pids if p not in c]))
+            sub.addAction("Retirer la sélection", lambda n=name, c=content: save(
+                n, [p for p in c if p not in pids]))
+            sub.addAction("Supprimer la liste", lambda n=name: self.change(
+                lambda d, i, w: sync.delete_playlist(d, i, n, log=w.log.emit), "Suppression…"))
+        button = self.sender()
+        menu.exec(button.mapToGlobal(button.rect().bottomLeft()))
+
+    def closeEvent(self, event):
+        if self.busy():
+            QMessageBox.information(self, "iPod Sync", "Attendez la fin de l'opération en cours.")
+            event.ignore()
+            return
+        left = self.youtube.queue.active()
+        if left and QMessageBox.question(
+                self, "iPod Sync", f"{left} morceau(x) pas encore envoyé(s). Quitter quand même ?"
+                ) != QMessageBox.Yes:
+            event.ignore()
+            return
+        self.youtube.shutdown()
+
+
+def main():
+    app = QApplication(sys.argv)
+    window = Window()
+    window.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

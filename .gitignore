@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+sauvegardes/
+dist/
+build/
+*.spec
+# Musique et données personnelles
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.aif
+*.aiff
+.DS_Store

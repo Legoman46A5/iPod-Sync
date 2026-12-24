@@ -1,0 +1,13 @@
+[project]
+name = "ipodsync"
+version = "0.1.0"
+description = "Gestionnaire musical hors ligne pour iPod touch 2G (iOS 4.2.1)"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+ipodsync = "ipodsync.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

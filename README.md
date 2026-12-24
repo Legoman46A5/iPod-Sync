@@ -1,0 +1,44 @@
+# iPod Sync
+
+Gestion de la musique d'un iPod touch 2G (MC086NF, iOS 4.2.1) depuis macOS, sans iTunes.
+
+Ajout, lecture et pochettes validés sur l'appareil ; détail dans `docs/COMPATIBILITE.md`.
+
+## Installation et application
+    sh scripts/installer.sh
+    sh scripts/construire_app.sh     # produit dist/iPod Sync.app
+    .venv/bin/python -m ipodsync.gui # ou lancer l'interface sans construire
+
+Les sauvegardes de l'application vont dans `~/Library/Application Support/iPodSync/`,
+celles de la ligne de commande dans `./sauvegardes/`. Les 20 plus récentes de chaque dossier sont
+conservées, les plus anciennes sont effacées automatiquement.
+
+## Commandes (depuis ce dossier)
+    python3 -m ipodsync info | sonder | lister
+    python3 -m ipodsync sauvegarder
+    python3 -m ipodsync analyser DOSSIER
+    python3 -m ipodsync comparer AVANT APRES
+    python3 -m ipodsync ajouter fichier.mp3 fichier.m4a
+    python3 -m ipodsync ajouter fichier.m4a --pochette image.jpg
+    python3 -m ipodsync pochette image.jpg IDENTIFIANT…
+    python3 -m ipodsync supprimer IDENTIFIANT
+    python3 -m ipodsync modifier IDENTIFIANT --titre "…" --artiste "…"
+    python3 -m ipodsync exporter DOSSIER IDENTIFIANT…
+    python3 -m ipodsync liste "Nom" IDENTIFIANT…   (--supprimer pour l'effacer)
+    python3 -m ipodsync restaurer sauvegardes/DATE
+
+## Tests
+    python3 -m unittest tests.test_tools tests.test_library tests.test_artwork tests.test_downloads
+
+
+## YouTube Music
+Onglet « YouTube Music » de l'application : morceaux, albums, artistes et playlists ; écoute avant
+envoi ; file d'attente (3 téléchargements en parallèle, envoi par lots de 10 au plus). Ou :
+
+    .venv/bin/python -m ipodsync chercher "artiste titre"
+    .venv/bin/python -m ipodsync youtube "artiste titre"    # envoie le premier résultat
+
+Seule fonction qui utilise Internet (aucun compte). Télécharger depuis YouTube est contraire à ses
+conditions d'utilisation : ne copiez que ce que vous avez le droit de copier.
+Si les téléchargements cessent de fonctionner (YouTube change souvent), mettez à jour puis
+reconstruisez : `sh scripts/installer.sh && uv pip install --python .venv/bin/python -U "yt-dlp[default]" ytmusicapi && sh scripts/construire_app.sh`.
