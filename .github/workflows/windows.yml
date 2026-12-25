@@ -37,7 +37,7 @@ jobs:
       - name: Tests
         shell: pwsh
         run: |
-          $env:PATH = "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin;$env:PATH"
+          $env:PATH = "$PWD\vendor;${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin;$env:PATH"
           python -m unittest discover -s tests -v
       - name: Construction
         shell: pwsh
