@@ -1,10 +1,32 @@
+<div align="center">
+
+<img src="assets/icone.png" width="140" alt="Icône d'iPod Sync">
+
 # iPod Sync
 
-Gestion de la musique d'un iPod touch 2G (MC086NF, iOS 4.2.1) depuis macOS, sans iTunes.
+**Redonne vie à un vieil iPod touch, depuis macOS et sans iTunes.** 🎵
 
-Ajout, lecture et pochettes validés sur l'appareil ; détail dans `docs/COMPATIBILITE.md`.
+![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-000000?logo=apple&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Interface](https://img.shields.io/badge/interface-PySide6-41CD52?logo=qt&logoColor=white)
+![iPod](https://img.shields.io/badge/iPod%20touch%202G-iOS%204.2.1-8E8E93)
 
-## Installation et application
+<img src="docs/apercu.png" width="760" alt="La fenêtre d'iPod Sync avec la bibliothèque de l'iPod">
+
+</div>
+
+## ✨ Ce qu'il sait faire
+
+- 🎧 **Ajouter** de la musique par glisser-déposer, avec conversion automatique si besoin
+- 🔎 **Chercher sur YouTube Music**, écouter, puis envoyer vers l'iPod
+- 🖼️ **Pochettes**, modification des titres et **listes de lecture**
+- 💿 **Vue par albums**, place restante et repérage des doublons
+- 💾 **Sauvegarde** de la bibliothèque et export des morceaux vers le Mac
+
+> Conçu et essayé sur un iPod touch 2G (MC086NF, iOS 4.2.1). Ajout, lecture et pochettes sont
+> validés sur l'appareil : voir le [rapport de compatibilité](docs/COMPATIBILITE.md).
+
+## 🚀 Installation et application
     sh scripts/installer.sh
     sh scripts/construire_app.sh     # produit dist/iPod Sync.app (autonome, sans Homebrew à l’usage)
     .venv/bin/python -m ipodsync.gui # ou lancer l'interface sans construire
@@ -13,7 +35,7 @@ Les sauvegardes de l'application vont dans `~/Library/Application Support/iPodSy
 celles de la ligne de commande dans `./sauvegardes/`. Les 20 plus récentes de chaque dossier sont
 conservées, les plus anciennes sont effacées automatiquement.
 
-## Commandes (depuis ce dossier)
+## ⌨️ Commandes (depuis ce dossier)
     python3 -m ipodsync info | sonder | lister
     python3 -m ipodsync sauvegarder
     python3 -m ipodsync analyser DOSSIER
@@ -27,16 +49,16 @@ conservées, les plus anciennes sont effacées automatiquement.
     python3 -m ipodsync liste "Nom" IDENTIFIANT…   (--supprimer pour l'effacer)
     python3 -m ipodsync restaurer sauvegardes/DATE
 
-## Tests
+## 🧪 Tests
     python3 -m unittest tests.test_tools tests.test_library tests.test_artwork tests.test_downloads tests.test_collection
 
 
-## Albums, place libre et doublons
+## 💿 Albums, place libre et doublons
 Dans « Mon iPod », la vue « Albums » permet de cocher un album entier (double-clic : ses titres). La
 barre du haut indique la place libre ; un envoi trop gros est refusé avant le téléchargement. Dans
 les résultats YouTube, ✓ signale ce qui est déjà sur l'iPod.
 
-## YouTube Music
+## 🔎 YouTube Music
 Onglet « YouTube Music » de l'application : morceaux, albums, artistes et playlists ; écoute avant
 envoi ; file d'attente (6 téléchargements en parallèle, envoi par lots de 10 au plus). Ou :
 
