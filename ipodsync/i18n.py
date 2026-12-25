@@ -1,10 +1,16 @@
-"""Traductions : l'application suit la langue du Mac (français, sinon anglais)."""
+"""Traductions : l'application suit la langue de l'ordinateur (français, sinon anglais)."""
+import ctypes
 import os
 import subprocess
+import sys
 
 
 def _language():
     forced = os.environ.get("IPODSYNC_LANG")  # pour essayer l'autre langue
+    if not forced and sys.platform == "win32":
+        # L'octet de poids faible désigne la langue ; 0x0C est le français.
+        french = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0xFF == 0x0C
+        forced = "fr" if french else "en"
     if not forced:
         try:
             listing = subprocess.run(["defaults", "read", "-g", "AppleLanguages"],

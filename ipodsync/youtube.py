@@ -9,6 +9,7 @@ import subprocess
 import unicodedata
 
 from .media import MediaError, find_tool, tool
+from .plateforme import NO_WINDOW, safe_name
 from .i18n import LANG, tr
 
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
@@ -231,7 +232,7 @@ def tag(audio, cover, metadata, out):
     for key, value in metadata.items():
         if value:
             command += ["-metadata", f"{key}={value}"]
-    if subprocess.run(command + [str(out)], capture_output=True).returncode:
+    if subprocess.run(command + [str(out)], capture_output=True, **NO_WINDOW).returncode:
         raise YouTubeError(tr("préparation impossible : {title}").format(title=metadata.get('title')))
 
 
@@ -281,7 +282,7 @@ def download(song, workdir, log=print, progress=lambda done, total: None):
         except Exception as e:
             log(tr("Pochette non récupérée : {error}").format(error=e))
             cover = None
-    name = re.sub(r'[/:\x00]', "_", song["titre"]).lstrip(".")[:150] or song["id"]
+    name = safe_name(song["titre"]).lstrip(".")[:150] or song["id"]
     folder = workdir / song["id"]
     folder.mkdir(exist_ok=True)
     out = folder / f"{name}.m4a"

@@ -1,7 +1,6 @@
 """Onglet YouTube Music : navigation dans le catalogue, écoute, file d'attente."""
 import concurrent.futures
 import pathlib
-import subprocess
 import tempfile
 
 from PySide6.QtCore import QObject, QSize, Qt, Signal
@@ -10,7 +9,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton,
     QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
-from . import collection, downloads, youtube
+from . import collection, downloads, player, youtube
 from .i18n import tr
 
 KIND_LABELS = ((tr("Morceaux"), "songs"), (tr("Albums"), "albums"), (tr("Artistes"), "artists"),
@@ -276,7 +275,7 @@ class YouTubePage(QWidget):
                 self.listen.setText(tr("▶ Écouter"))
                 self.log(tr("Écoute impossible : {error}").format(error=error))
                 return
-            self.player = subprocess.Popen(["/usr/bin/afplay", str(path)])
+            self.player = player.play(path)
             self.listen.setText(tr("■ Arrêter"))
 
         self.background.run(lambda: youtube.download(song, folder, log=lambda *_: None), then)

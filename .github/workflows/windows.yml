@@ -1,0 +1,66 @@
+name: Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["ipodsync/**", "scripts/**", "tests/**", ".github/workflows/windows.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  construire:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-libimobiledevice mingw-w64-ucrt-x86_64-libplist
+      - name: Dépendances
+        run: |
+          choco install ffmpeg -y --no-progress
+          python -m pip install "PySide6-Essentials>=6.7" "pyinstaller>=6.10" pillow ytmusicapi "yt-dlp[default]"
+      - name: Tests
+        shell: pwsh
+        run: |
+          $env:PATH = "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin;$env:PATH"
+          python -m unittest discover -s tests -v
+      - name: Construction
+        shell: pwsh
+        run: |
+          $dll = "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
+          $env:PATH = "$dll;$env:PATH"
+          $ffmpeg = "$env:ChocolateyInstall\lib\ffmpeg\tools\ffmpeg\bin"
+          $options = @(
+            "--noconfirm", "--windowed", "--name", "iPod Sync", "--icon", "assets/icone.png", "--paths", ".",
+            "--add-binary", "$ffmpeg\ffmpeg.exe:.", "--add-binary", "$ffmpeg\ffprobe.exe:.",
+            "--add-binary", "$((Get-Command deno).Source):.")
+          foreach ($f in Get-ChildItem "$dll\libimobiledevice-1.0*.dll", "$dll\libplist-2.0*.dll") {
+            $options += "--add-binary", "$($f.FullName):."
+          }
+          foreach ($m in "ytmusicapi", "yt_dlp", "yt_dlp_ejs", "certifi") { $options += "--collect-all", $m }
+          pyinstaller @options scripts/lanceur.py
+      - name: Contrôle de l'application construite (sans iPod)
+        shell: pwsh
+        run: |
+          # Sans MSYS2 ni ffmpeg dans le PATH : l'application doit se suffire à elle-même.
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $p = Start-Process "dist\iPod Sync\iPod Sync.exe" "--verifier-autonome" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "le contrôle ne se termine pas" }
+          if ($p.ExitCode -ne 0) { throw "le contrôle a échoué (code $($p.ExitCode))" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iPod-Sync-Windows
+          path: dist/iPod Sync
+          if-no-files-found: error

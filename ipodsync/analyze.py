@@ -104,7 +104,7 @@ def analyze(backup_dir):
 
 
 def diff(a, b):
-    load = lambda d: json.loads((pathlib.Path(d) / "manifeste.json").read_text())["copies"]
+    load = lambda d: json.loads((pathlib.Path(d) / "manifeste.json").read_text(encoding="utf-8"))["copies"]
     old, new = load(a), load(b)
     return {
         "ajoutés": sorted(new.keys() - old.keys()),

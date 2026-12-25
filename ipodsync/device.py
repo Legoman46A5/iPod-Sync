@@ -2,6 +2,7 @@
 import contextlib
 import ctypes as C
 import ctypes.util
+import glob
 import os
 import sys
 import plistlib
@@ -31,6 +32,12 @@ class AFCError(DeviceError):
 
 def _load(name):
     bundled = getattr(sys, "_MEIPASS", None)  # bibliothèque embarquée dans l'application
+    if sys.platform == "win32":
+        # MSYS2 ajoute parfois un numéro : libplist-2.0-4.dll
+        for folder in ([bundled] if bundled else []) + os.environ.get("PATH", "").split(os.pathsep):
+            found = sorted(glob.glob(os.path.join(glob.escape(folder), f"lib{name}*.dll"))) if folder else []
+            if found:
+                return C.CDLL(os.path.abspath(found[0]))
     for prefix in ((bundled,) if bundled else ()) + _PREFIXES:
         path = os.path.join(prefix, f"lib{name}.dylib")
         if os.path.exists(path):

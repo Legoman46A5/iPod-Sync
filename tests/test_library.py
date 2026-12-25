@@ -16,7 +16,7 @@ def make_dbs(d):
         con = sqlite3.connect(d / f"{name}.itdb")
         con.create_function("iPhoneSortKey", 1, sort_key)
         con.create_function("iPhoneSortSection", 1, sort_section)
-        con.executescript((FIX / f"{name}.sql").read_text())
+        con.executescript((FIX / f"{name}.sql").read_text(encoding="utf-8"))
         con.close()
     (d / "Locations.itdb.cbk").write_bytes(bytes(46))
 

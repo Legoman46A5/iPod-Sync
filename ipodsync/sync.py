@@ -9,10 +9,11 @@ import tempfile
 
 from . import artwork, backup, media, youtube
 from .library import DB_FILES, MUSIC_BASE, Library
+from .plateforme import data_dir, safe_name
 from .i18n import tr
 
 ITLP = "/iTunes_Control/iTunes/iTunes Library.itlp"
-BACKUPS = (pathlib.Path.home() / "Library/Application Support/iPodSync/sauvegardes"
+BACKUPS = (data_dir() / "sauvegardes"
            if getattr(sys, "frozen", False) else "sauvegardes")
 POSTPROCESS = "com.apple.mobile.iTunes.SQLMusicLibraryPostProcessCommands"
 
@@ -235,7 +236,7 @@ def export_tracks(dev, pids, dest, log=print, progress=lambda done, total: None)
     with dev.afc() as afc:
         for n, t in enumerate(wanted):
             name = " - ".join(x for x in (t["artiste"], t["titre"]) if x)
-            name = name.replace("/", "_").replace(":", "_").lstrip(".")[:180] or str(t["pid"])
+            name = safe_name(name).lstrip(".")[:180] or str(t["pid"])
             suffix = pathlib.PurePosixPath(t["chemin"]).suffix
             out, k = dest / (name + suffix), 2
             while out.exists():

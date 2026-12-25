@@ -18,7 +18,7 @@ def _previous(dest_root):
     """Fichiers de la dernière sauvegarde complète, avec leur taille et date sur l'iPod."""
     for old in sorted(pathlib.Path(dest_root).glob("2*"), reverse=True):
         try:
-            data = json.loads((old / "manifeste.json").read_text())
+            data = json.loads((old / "manifeste.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         stats = {e["chemin"]: (e.get("st_size"), e.get("st_mtime")) for e in data["inventaire"]}
@@ -82,6 +82,6 @@ def backup(afc, dest_root, info, log=print, full=True):
             log(f"  {path} ({size} o)")
 
     (dest / "manifeste.json").write_text(
-        json.dumps(manifest, indent=1, ensure_ascii=False, default=repr))
+        json.dumps(manifest, indent=1, ensure_ascii=False, default=repr), encoding="utf-8")
     prune(dest_root)
     return dest

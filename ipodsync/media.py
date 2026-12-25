@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 from .i18n import tr
+from .plateforme import NO_WINDOW
 
 # codec -> (extension sur l'iPod, code audio_format). Le code ALAC reste à valider sur l'iPod.
 FORMATS = {"mp3": (".mp3", 301), "aac": (".m4a", 502), "alac": (".m4a", 502)}
@@ -64,7 +65,7 @@ def _pair(text):
 def _inspect(path):
     run = subprocess.run(
         [tool("ffprobe"), "-v", "error", "-show_format", "-show_streams", "-of", "json",
-         str(path.resolve())], capture_output=True)
+         str(path.resolve())], capture_output=True, **NO_WINDOW)
     if run.returncode:
         raise MediaError(tr("{name} : fichier illisible").format(name=path.name))
     data = json.loads(run.stdout)
@@ -104,7 +105,7 @@ def prepare(path, workdir):
     run = subprocess.run(
         [tool("ffmpeg"), "-v", "error", "-i", str(path.resolve()), "-map", "0:a:0",
          "-map", "0:v:0?", "-c:v", "copy", "-disposition:v", "attached_pic",
-         "-map_metadata", "0", *encode, str(out)], capture_output=True)
+         "-map_metadata", "0", *encode, str(out)], capture_output=True, **NO_WINDOW)
     if run.returncode:
         raise MediaError(tr("{name} : conversion impossible").format(name=path.name))
     track = probe(out)
