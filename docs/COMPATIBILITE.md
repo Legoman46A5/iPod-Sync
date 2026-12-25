@@ -11,6 +11,7 @@ Appareil : iPod touch 2G MC086NF, iPod2,1, iOS 4.2.1 (8C148). Hôte : Mac M4, ma
 | Envoi depuis YouTube Music par l'application | OK |
 | Modification d'un titre | OK |
 | Listes de lecture | OK |
+| Ajout d'un WAV (converti en ALAC, sans perte) | OK |
 | Suppression d'un album entier depuis la vue « Albums » | OK |
 | Repérage ✓ des titres déjà sur l'iPod (dans l'application) | OK |
 
@@ -18,7 +19,7 @@ Après la demande de test incluant le redémarrage, l'utilisateur a indiqué « 
 les écrans Albums et Cover Flow n'ont pas été détaillés un par un.
 
 ## Exécuté par l'outil, pas confirmé explicitement
-- FLAC → ALAC avec pochette intégrée.
+- FLAC → ALAC avec pochette intégrée (seul le WAV a été confirmé).
 - Export : fichier identique à celui envoyé.
 
 ## Testé sans l'iPod seulement
