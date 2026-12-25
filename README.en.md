@@ -28,6 +28,22 @@
 > Built for and tried on an iPod touch 2G (MC086NF, iOS 4.2.1). Adding, playback and artwork are
 > confirmed on the device: see the [compatibility report](docs/COMPATIBILITE.md) (in French).
 
+## 🗺️ Roadmap
+
+**Done**
+- [x] Add, delete, edit and export songs
+- [x] Artwork and playlists
+- [x] Send from YouTube Music
+- [x] Album view, free space and duplicate detection
+- [x] App in French and English
+- [x] `.dmg` installer
+
+**Ideas for later** (no date planned)
+- [ ] Recreate a YouTube Music playlist on the iPod, with its name and order
+- [ ] Sort the list by clicking the columns
+- [ ] Change the artwork or genre of a whole album from the album view
+- [ ] Try a library of several hundred songs
+
 ## 🚀 Install
     sh scripts/installer.sh
     sh scripts/construire_app.sh     # builds dist/iPod Sync.app (standalone, no Homebrew needed to run)

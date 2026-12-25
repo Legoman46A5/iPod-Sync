@@ -28,6 +28,22 @@
 > Conçu et essayé sur un iPod touch 2G (MC086NF, iOS 4.2.1). Ajout, lecture et pochettes sont
 > validés sur l'appareil : voir le [rapport de compatibilité](docs/COMPATIBILITE.md).
 
+## 🗺️ Feuille de route
+
+**Fait**
+- [x] Ajout, suppression, modification et export de morceaux
+- [x] Pochettes et listes de lecture
+- [x] Envoi depuis YouTube Music
+- [x] Vue par albums, place libre et repérage des doublons
+- [x] Application en français et en anglais
+- [x] Installateur `.dmg`
+
+**Idées pour la suite** (sans date prévue)
+- [ ] Recréer sur l'iPod une playlist YouTube Music, avec son nom et son ordre
+- [ ] Trier la liste en cliquant sur les colonnes
+- [ ] Modifier la pochette ou le genre d'un album entier depuis la vue « Albums »
+- [ ] Essayer une bibliothèque de plusieurs centaines de morceaux
+
 ## 🚀 Installation et application
     sh scripts/installer.sh
     sh scripts/construire_app.sh     # produit dist/iPod Sync.app (autonome, sans Homebrew à l’usage)
