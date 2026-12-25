@@ -1,33 +1,41 @@
-# Rapport de compatibilité (24 décembre 2026)
+# Rapport de compatibilité (25 décembre 2026)
 
 Appareil : iPod touch 2G MC086NF, iPod2,1, iOS 4.2.1 (8C148). Hôte : Mac M4, macOS 27.3.
 
-## Validé sur l'iPod, constaté à l'écran
+## Confirmé par l'utilisateur sur l'iPod
 | Fonction | Résultat |
 |---|---|
 | Ajout MP3 et AAC, lecture dans Musique | OK |
 | Base modifiée avec signature cbk nulle | acceptée |
-| Pochette (mire 4 couleurs, image externe) | affichée |
+| Pochettes | affichées |
+| Envoi depuis YouTube Music par l'application | OK |
+| Modification d'un titre | OK |
+| Listes de lecture | OK |
+| Suppression d'un album entier depuis la vue « Albums » | OK |
+| Repérage ✓ des titres déjà sur l'iPod (dans l'application) | OK |
 
-L'utilisateur a indiqué « tout marche » après la demande de test incluant le redémarrage ;
+Après la demande de test incluant le redémarrage, l'utilisateur a indiqué « tout marche » ;
 les écrans Albums et Cover Flow n'ont pas été détaillés un par un.
 
-## Exécuté et relu par l'outil, pas encore vérifié à l'écran
-FLAC → ALAC avec pochette intégrée, modification des métadonnées, liste de lecture,
-suppression (fichier effacé), export (identique au fichier envoyé).
-
-YouTube Music : envoi d'un morceau sous licence libre par la ligne de commande (avec pochette) ;
-recherche et téléchargement vérifiés dans l'application construite. À vérifier à l'écran.
+## Exécuté par l'outil, pas confirmé explicitement
+- FLAC → ALAC avec pochette intégrée.
+- Export : fichier identique à celui envoyé.
 
 ## Testé sans l'iPod seulement
-Conversion WAV 96 kHz, restauration après échec d'envoi.
+Conversion WAV 96 kHz, restauration après échec d'envoi, refus d'un envoi trop gros.
 
 ## Jamais essayé
-AIFF, OGG/Opus, gros volumes (centaines de morceaux), débranchement réel pendant l'écriture,
-commande « restaurer » sur l'appareil, ajout par l'interface graphique (la lecture l'est).
+AIFF, OGG/Opus, plusieurs centaines de morceaux, débranchement réel pendant l'écriture,
+commande « restaurer » sur l'appareil.
+
+## Mesures (25 décembre 2026, 66 morceaux sur l'iPod)
+- Lecture de la bibliothèque : moins d'une seconde.
+- Sauvegarde avant envoi : 0,65 s.
+- Téléchargement YouTube : environ 1 s pour un morceau, 20 morceaux en 20 s (essais sur le Mac).
+- Fichiers issus de YouTube : AAC-LC 128 kbit/s, 44,1 kHz, stéréo, sans réencodage.
 
 ## Limites
 - L'application dépend de libimobiledevice et ffmpeg installés par Homebrew sur ce Mac.
 - WAV et AIFF sont convertis en ALAC (sans perte, 16 bits, 48 kHz maximum).
 - Le tri reprend une approximation de `iPhoneSortKey` (libgpod), à vérifier avec des accents.
-- Chaque modification copie bases et pochettes dans `sauvegardes/` ; seules les 20 plus récentes sont conservées.
+- YouTube peut changer à tout moment : le mode rapide a un secours plus lent (6 s d'attente par\n  morceau) ; sinon, mettre à jour yt-dlp et reconstruire l'application.\n- Chaque modification copie bases et pochettes dans `sauvegardes/` ; seules les 20 plus récentes sont conservées.
