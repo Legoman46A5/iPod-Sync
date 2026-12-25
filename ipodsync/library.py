@@ -10,6 +10,7 @@ import time
 
 from . import media
 from .sortkey import sort_key, sort_section
+from .i18n import tr
 
 CF_EPOCH = 978307200  # 2001-01-01, origine des dates des bases SQLite de l'iPod
 DB_FILES = ("Library.itdb", "Locations.itdb", "Dynamic.itdb", "Locations.itdb.cbk")
@@ -30,7 +31,7 @@ def make_cbk(locations, previous):
     Si elle n'est pas nulle, on refuse plutôt que d'écrire une signature fausse.
     """
     if any(previous[:46]):
-        raise LibraryError("Locations.itdb.cbk porte une signature hash72 : écriture non gérée")
+        raise LibraryError(tr("Locations.itdb.cbk porte une signature hash72 : écriture non gérée"))
     blocks = b"".join(hashlib.sha1(locations[i:i + 1024]).digest()
                       for i in range(0, len(locations), 1024))
     return bytes(46) + hashlib.sha1(blocks).digest() + blocks
@@ -97,7 +98,7 @@ class Library:
             if not self._one(
                     "select 1 from loc.location where lower(location) = ?", location.lower()):
                 return location
-        raise LibraryError("impossible de trouver un nom de fichier libre")
+        raise LibraryError(tr("impossible de trouver un nom de fichier libre"))
 
     def is_duplicate(self, t):
         return self._one(
@@ -169,7 +170,7 @@ class Library:
     def remove(self, pid, keep_stats=False):
         """Retire un morceau ; renvoie son chemin (ou None) pour suppression du fichier."""
         if not self._one("select 1 from item where pid = ?", pid):
-            raise LibraryError(f"aucun morceau avec l'identifiant {pid}")
+            raise LibraryError(tr("aucun morceau avec l'identifiant {pid}").format(pid=pid))
         location = self._one("select location from loc.location where item_pid = ?", pid)
         targets = [("item", "pid"), ("avformat_info", "item_pid"), ("item_to_container", "item_pid"),
                    ("loc.location", "item_pid"), ("ext_item_view_membership", "item_pid")]
@@ -194,7 +195,7 @@ class Library:
             "join avformat_info a on a.item_pid = i.pid "
             "left join genre_map g on g.id = i.genre_id where i.pid = ?", (pid,)).fetchone()
         if not row:
-            raise LibraryError(f"aucun morceau avec l'identifiant {pid}")
+            raise LibraryError(tr("aucun morceau avec l'identifiant {pid}").format(pid=pid))
         text = [v or "" for v in row[:6]]
         location = row[14]
         return media.Track(
@@ -238,7 +239,7 @@ class Library:
         self._primary_container(device_name, now)
         known = self.pids()
         if any(p not in known for p in track_pids):
-            raise LibraryError("la liste contient un identifiant inconnu")
+            raise LibraryError(tr("la liste contient un identifiant inconnu"))
         pid = next((p["pid"] for p in self.playlists() if p["nom"] == name), None)
         if pid is None:
             pid = new_pid()
@@ -254,7 +255,7 @@ class Library:
     def delete_playlist(self, name):
         pid = next((p["pid"] for p in self.playlists() if p["nom"] == name), None)
         if pid is None:
-            raise LibraryError(f"aucune liste nommée {name}")
+            raise LibraryError(tr("aucune liste nommée {name}").format(name=name))
         self.db.execute("delete from item_to_container where container_pid = ?", (pid,))
         self.db.execute("delete from container where pid = ?", (pid,))
 
@@ -266,7 +267,7 @@ class Library:
     def set_artwork(self, pid, image_id):
         """Associe une image (ou aucune si image_id vaut 0) à un morceau et à son album."""
         if not self._one("select 1 from item where pid = ?", pid):
-            raise LibraryError(f"aucun morceau avec l'identifiant {pid}")
+            raise LibraryError(tr("aucun morceau avec l'identifiant {pid}").format(pid=pid))
         self.db.execute("update item set artwork_status = ?, artwork_cache_id = ? where pid = ?",
                         (1 if image_id else 2, image_id, pid))
 
@@ -300,16 +301,16 @@ class Library:
         names = sets[max(sets, key=int)]["Commands"]
         wanted = [n for n in names if "SortMap" in n or "SoryMap" in n]
         if not wanted:
-            raise LibraryError("l'iPod n'a pas fourni les commandes de tri attendues")
+            raise LibraryError(tr("l'iPod n'a pas fourni les commandes de tri attendues"))
         for name in wanted:
             self.db.execute(self.commands["SQLCommands"][name])
         self.db.commit()
         for schema in ("main", "loc", "dyn"):
             if self._one(f"pragma {schema}.integrity_check") != "ok":
-                raise LibraryError(f"base {schema} corrompue après modification")
+                raise LibraryError(tr("base {schema} corrompue après modification").format(schema=schema))
         missing = self._one("select count(*) from item where pid not in "
                             "(select item_pid from loc.location)")
         if missing:
-            raise LibraryError(f"{missing} morceau(x) sans emplacement")
+            raise LibraryError(tr("{number} morceau(x) sans emplacement").format(number=missing))
         cbk = self.dir / "Locations.itdb.cbk"
         cbk.write_bytes(make_cbk((self.dir / "Locations.itdb").read_bytes(), cbk.read_bytes()))

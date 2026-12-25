@@ -11,10 +11,11 @@ from PySide6.QtWidgets import (
     QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import collection, downloads, youtube
+from .i18n import tr
 
-KIND_LABELS = (("Morceaux", "songs"), ("Albums", "albums"), ("Artistes", "artists"),
-               ("Playlists", "playlists"))
-TYPE_NAMES = {"album": "Album", "artist": "Artiste", "playlist": "Playlist"}
+KIND_LABELS = ((tr("Morceaux"), "songs"), (tr("Albums"), "albums"), (tr("Artistes"), "artists"),
+               (tr("Playlists"), "playlists"))
+TYPE_NAMES = {"album": tr("Album"), "artist": tr("Artiste"), "playlist": tr("Playlist")}
 
 
 class Background(QObject):
@@ -63,36 +64,36 @@ class YouTubePage(QWidget):
         for label, value in KIND_LABELS:
             self.kind.addItem(label, value)
         self.kind.activated.connect(lambda _: self.search())
-        self.query = QLineEdit(placeholderText="Titre, album ou artiste, puis Entrée (Internet requis)")
+        self.query = QLineEdit(placeholderText=tr("Titre, album ou artiste, puis Entrée (Internet requis)"))
         self.query.returnPressed.connect(self.search)
-        find = QPushButton("Chercher")
+        find = QPushButton(tr("Chercher"))
         find.clicked.connect(self.search)
 
-        self.back = QPushButton("← Retour", enabled=False)
+        self.back = QPushButton(tr("← Retour"), enabled=False)
         self.back.clicked.connect(self.go_back)
         self.title = QLabel()
 
-        self.results = make_table(["", "Titre", "Artiste", "Album / type", "Durée", "iPod"],
+        self.results = make_table(["", tr("Titre"), tr("Artiste"), tr("Album / type"), tr("Durée"), "iPod"],
                                   {0: 56, 4: 70, 5: 60})
         self.results.verticalHeader().setDefaultSectionSize(50)
         self.results.itemDoubleClicked.connect(lambda item: self.activate(item.row()))
 
-        self.listen = QPushButton("▶ Écouter")
+        self.listen = QPushButton(tr("▶ Écouter"))
         self.listen.clicked.connect(self.toggle_preview)
-        open_button = QPushButton("Ouvrir")
+        open_button = QPushButton(tr("Ouvrir"))
         open_button.clicked.connect(lambda: self.open_selected())
-        send = QPushButton("Envoyer vers l'iPod")
+        send = QPushButton(tr("Envoyer vers l'iPod"))
         send.clicked.connect(self.send_selected)
-        send_all = QPushButton("Tout envoyer")
+        send_all = QPushButton(tr("Tout envoyer"))
         send_all.clicked.connect(lambda: self.enqueue(self.items))
 
-        self.waiting = make_table(["Morceau", "État", "Avancement"], {1: 170, 2: 100})
+        self.waiting = make_table([tr("Morceau"), tr("État"), tr("Avancement")], {1: 170, 2: 100})
         self.waiting.setMaximumHeight(150)
-        cancel = QPushButton("Annuler")
+        cancel = QPushButton(tr("Annuler"))
         cancel.clicked.connect(lambda: self.on_queue(self.queue.cancel))
-        retry = QPushButton("Réessayer")
+        retry = QPushButton(tr("Réessayer"))
         retry.clicked.connect(lambda: self.on_queue(self.queue.retry))
-        clear = QPushButton("Effacer les terminés")
+        clear = QPushButton(tr("Effacer les terminés"))
         clear.clicked.connect(self.queue.clear_finished)
 
         layout = QVBoxLayout(self)
@@ -109,7 +110,7 @@ class YouTubePage(QWidget):
         self.queue_panel = QWidget()
         panel = QVBoxLayout(self.queue_panel)
         panel.setContentsMargins(0, 0, 0, 0)
-        panel.addWidget(QLabel("File d'attente"))
+        panel.addWidget(QLabel(tr("File d'attente")))
         panel.addWidget(self.waiting)
         row = QHBoxLayout()
         for w in (cancel, retry, clear):
@@ -123,7 +124,7 @@ class YouTubePage(QWidget):
     def load(self, title, job, remember):
         self.generation += 1
         generation, previous = self.generation, (self.title.text(), self.items)
-        self.title.setText("Chargement…")
+        self.title.setText(tr("Chargement…"))
 
         def then(items, error):
             if generation != self.generation:
@@ -212,14 +213,14 @@ class YouTubePage(QWidget):
             elif songs:
                 self.add_to_queue(songs)
             else:
-                self.log("Ouvrez l'artiste pour choisir ses albums ou morceaux.")
+                self.log(tr("Ouvrez l'artiste pour choisir ses albums ou morceaux."))
 
         self.background.run(lambda: youtube.songs_of(items), then)
 
     def add_to_queue(self, songs):
         new = [s for s in songs if not collection.matches(s, self.on_ipod, same_album=True)]
         if len(new) < len(songs):
-            self.log(f"{len(songs) - len(new)} morceau(x) déjà sur l'iPod, non retéléchargé(s)")
+            self.log(tr("{number} morceau(x) déjà sur l'iPod, non retéléchargé(s)").format(number=len(songs) - len(new)))
         if not new:
             return
         if self.free is not None:
@@ -228,11 +229,13 @@ class YouTubePage(QWidget):
             available = max(self.free - collection.RESERVE, 0)
             if need > available:
                 QMessageBox.warning(
-                    self, "iPod Sync", "Pas assez de place sur l'iPod.\n\n"
-                    f"À envoyer (file d'attente comprise) : environ {need / 1e6:.0f} Mo\n"
-                    f"Disponible : {available / 1e6:.0f} Mo")
+                    self, "iPod Sync", tr(
+                        "Pas assez de place sur l'iPod.\n\n"
+                        "À envoyer (file d'attente comprise) : environ {need} Mo\n"
+                        "Disponible : {available} Mo"
+                    ).format(need=f"{need / 1e6:.0f}", available=f"{available / 1e6:.0f}"))
                 return
-        self.log(f"{self.queue.add(new)} morceau(x) ajouté(s) à la file d'attente")
+        self.log(tr("{number} morceau(x) ajouté(s) à la file d'attente").format(number=self.queue.add(new)))
 
     def on_queue(self, action):
         for row in sorted({i.row() for i in self.waiting.selectedIndexes()}):
@@ -245,7 +248,7 @@ class YouTubePage(QWidget):
         self.queue_panel.setVisible(bool(jobs))
         self.waiting.setRowCount(len(jobs))
         for row, job in enumerate(jobs):
-            values = [f"{job.song['artiste']} — {job.song['titre']}", job.state,
+            values = [f"{job.song['artiste']} — {job.song['titre']}", tr(job.state),
                       f"{job.percent} %" if job.state == downloads.LOADING else ""]
             for column, value in enumerate(values):
                 cell = self.waiting.item(row, column)
@@ -261,20 +264,20 @@ class YouTubePage(QWidget):
             return self.stop_preview()
         chosen = [i for i in self.selected() if i["type"] == "song"]
         if not chosen:
-            self.log("Sélectionnez un morceau à écouter.")
+            self.log(tr("Sélectionnez un morceau à écouter."))
             return
         self.listen.setEnabled(False)
-        self.listen.setText("Chargement…")
+        self.listen.setText(tr("Chargement…"))
         song, folder = chosen[0], pathlib.Path(self.preview_dir.name)
 
         def then(path, error):
             self.listen.setEnabled(True)
             if error:
-                self.listen.setText("▶ Écouter")
-                self.log(f"Écoute impossible : {error}")
+                self.listen.setText(tr("▶ Écouter"))
+                self.log(tr("Écoute impossible : {error}").format(error=error))
                 return
             self.player = subprocess.Popen(["/usr/bin/afplay", str(path)])
-            self.listen.setText("■ Arrêter")
+            self.listen.setText(tr("■ Arrêter"))
 
         self.background.run(lambda: youtube.download(song, folder, log=lambda *_: None), then)
 
@@ -282,7 +285,7 @@ class YouTubePage(QWidget):
         if self.player:
             self.player.terminate()
             self.player = None
-        self.listen.setText("▶ Écouter")
+        self.listen.setText(tr("▶ Écouter"))
 
     def shutdown(self):
         self.stop_preview()

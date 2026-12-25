@@ -9,6 +9,7 @@ import subprocess
 import unicodedata
 
 from .media import MediaError, find_tool, tool
+from .i18n import LANG, tr
 
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 # Modes d'accès de yt-dlp, dans l'ordre : « visionos » sert le même AAC sans l'attente de 6 s
@@ -24,9 +25,9 @@ def _catalog():
     try:
         import ytmusicapi
     except ImportError as e:
-        raise YouTubeError("YouTube : lancez « sh scripts/installer.sh » puis utilisez "
-                           ".venv/bin/python ou l'application") from e
-    return ytmusicapi.YTMusic(language="fr")
+        raise YouTubeError(tr("YouTube : lancez « sh scripts/installer.sh » puis utilisez "
+                              ".venv/bin/python ou l'application")) from e
+    return ytmusicapi.YTMusic(language=LANG)
 
 
 def _artists(entry):
@@ -231,7 +232,7 @@ def tag(audio, cover, metadata, out):
         if value:
             command += ["-metadata", f"{key}={value}"]
     if subprocess.run(command + [str(out)], capture_output=True).returncode:
-        raise YouTubeError(f"préparation impossible : {metadata.get('title')}")
+        raise YouTubeError(tr("préparation impossible : {title}").format(title=metadata.get('title')))
 
 
 def download(song, workdir, log=print, progress=lambda done, total: None):
@@ -240,9 +241,9 @@ def download(song, workdir, log=print, progress=lambda done, total: None):
         from yt_dlp import YoutubeDL
         from yt_dlp.utils import DownloadError
     except ImportError as e:
-        raise YouTubeError("yt-dlp absent : lancez « sh scripts/installer.sh »") from e
+        raise YouTubeError(tr("yt-dlp absent : lancez « sh scripts/installer.sh »")) from e
     if not VIDEO_ID.fullmatch(song["id"]):
-        raise YouTubeError("identifiant YouTube invalide")
+        raise YouTubeError(tr("identifiant YouTube invalide"))
     workdir = pathlib.Path(workdir)
 
     def hook(d):
@@ -260,7 +261,7 @@ def download(song, workdir, log=print, progress=lambda done, total: None):
     }
     if deno:
         options["js_runtimes"] = {"deno": {"path": deno}}
-    log(f"Téléchargement : {song['artiste']} — {song['titre']}")
+    log(tr("Téléchargement : {artist} — {title}").format(artist=song['artiste'], title=song['titre']))
     for clients in CLIENTS:
         try:
             with YoutubeDL({**options, "extractor_args": {"youtube": {"player_client": clients}}}) as ydl:
@@ -269,7 +270,7 @@ def download(song, workdir, log=print, progress=lambda done, total: None):
             break
         except DownloadError as e:
             if clients == CLIENTS[-1]:
-                raise YouTubeError(f"téléchargement impossible : {e}") from e
+                raise YouTubeError(tr("téléchargement impossible : {error}").format(error=e)) from e
 
     cover = None
     url = cover_url(song.get("vignettes"), 600)
@@ -278,7 +279,7 @@ def download(song, workdir, log=print, progress=lambda done, total: None):
             cover = workdir / f"{song['id']}.jpg"
             cover.write_bytes(fetch(url))
         except Exception as e:
-            log(f"Pochette non récupérée : {e}")
+            log(tr("Pochette non récupérée : {error}").format(error=e))
             cover = None
     name = re.sub(r'[/:\x00]', "_", song["titre"]).lstrip(".")[:150] or song["id"]
     folder = workdir / song["id"]

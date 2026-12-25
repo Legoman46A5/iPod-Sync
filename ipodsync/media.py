@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 
+from .i18n import tr
+
 # codec -> (extension sur l'iPod, code audio_format). Le code ALAC reste à valider sur l'iPod.
 FORMATS = {"mp3": (".mp3", 301), "aac": (".m4a", 502), "alac": (".m4a", 502)}
 LOSSLESS = ("flac", "alac", "ape", "wavpack", "tta")
@@ -23,7 +25,7 @@ def tool(name):
     """Chemin de ffmpeg/ffprobe, y compris depuis une application lancée par le Finder."""
     found = find_tool(name)
     if not found:
-        raise MediaError(f"{name} introuvable (brew install ffmpeg)")
+        raise MediaError(tr("{name} introuvable (brew install ffmpeg)").format(name=name))
     return found
 
 
@@ -64,11 +66,11 @@ def _inspect(path):
         [tool("ffprobe"), "-v", "error", "-show_format", "-show_streams", "-of", "json",
          str(path.resolve())], capture_output=True)
     if run.returncode:
-        raise MediaError(f"{path.name} : fichier illisible")
+        raise MediaError(tr("{name} : fichier illisible").format(name=path.name))
     data = json.loads(run.stdout)
     audio = next((s for s in data.get("streams", []) if s.get("codec_type") == "audio"), None)
     if not audio:
-        raise MediaError(f"{path.name} : aucune piste audio")
+        raise MediaError(tr("{name} : aucune piste audio").format(name=path.name))
     return data, audio
 
 
@@ -104,7 +106,7 @@ def prepare(path, workdir):
          "-map", "0:v:0?", "-c:v", "copy", "-disposition:v", "attached_pic",
          "-map_metadata", "0", *encode, str(out)], capture_output=True)
     if run.returncode:
-        raise MediaError(f"{path.name} : conversion impossible")
+        raise MediaError(tr("{name} : conversion impossible").format(name=path.name))
     track = probe(out)
     if track.title == out.stem:
         track.title = path.stem
@@ -115,7 +117,7 @@ def probe(path):
     path = pathlib.Path(path)
     data, audio = _inspect(path)
     if not _native(data, audio):
-        raise MediaError(f"{path.name} : format non lisible tel quel par l'iPod")
+        raise MediaError(tr("{name} : format non lisible tel quel par l'iPod").format(name=path.name))
     codec = audio["codec_name"]
     tags = {k.lower(): v for k, v in (audio.get("tags") or {}).items()}
     tags.update({k.lower(): v for k, v in (data["format"].get("tags") or {}).items()})

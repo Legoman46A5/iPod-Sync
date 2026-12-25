@@ -7,6 +7,8 @@ import pathlib
 import re
 import shutil
 
+from .i18n import tr
+
 # Dossiers copiés intégralement ; l'audio (Music) est seulement inventorié.
 METADATA_DIRS = ("/iTunes_Control/iTunes", "/iTunes_Control/Device", "/iTunes_Control/Artwork")
 INVENTORY_DIRS = ("/iTunes_Control", "/Purchases")
@@ -61,7 +63,7 @@ def backup(afc, dest_root, info, log=print, full=True):
                 continue
             out = files / path.lstrip("/")
             if ".." in pathlib.PurePosixPath(path).parts:
-                raise ValueError(f"chemin suspect sur l'appareil : {path}")
+                raise ValueError(tr("chemin suspect sur l'appareil : {path}").format(path=path))
             out.parent.mkdir(parents=True, exist_ok=True)
             # Une image .ithmb inchangée est reliée à la sauvegarde précédente, sans relecture.
             if (path.endswith(".ithmb") and path in old_copies
@@ -74,7 +76,7 @@ def backup(afc, dest_root, info, log=print, full=True):
             with open(out, "wb") as f:
                 size = afc.read_to(path, f)
             if size != int(st["st_size"]):
-                raise IOError(f"copie incomplète de {path} : {size} / {st['st_size']}")
+                raise IOError(tr("copie incomplète de {path} : {size} / {total}").format(path=path, size=size, total=st['st_size']))
             digest = hashlib.sha256(out.read_bytes()).hexdigest()
             manifest["copies"][path] = {"taille": size, "sha256": digest}
             log(f"  {path} ({size} o)")

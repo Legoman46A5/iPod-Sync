@@ -9,6 +9,7 @@ import tempfile
 
 from . import artwork, backup, media, youtube
 from .library import DB_FILES, MUSIC_BASE, Library
+from .i18n import tr
 
 ITLP = "/iTunes_Control/iTunes/iTunes Library.itlp"
 BACKUPS = (pathlib.Path.home() / "Library/Application Support/iPodSync/sauvegardes"
@@ -25,7 +26,7 @@ def _read(afc, path):
 def _put_verified(afc, data, path):
     afc.write_from(io.BytesIO(data), path)
     if _read(afc, path) != data:
-        raise IOError(f"relecture différente après écriture : {path}")
+        raise IOError(tr("relecture différente après écriture : {path}").format(path=path))
 
 
 def push_databases(afc, files, originals, log=print):
@@ -36,7 +37,7 @@ def push_databases(afc, files, originals, log=print):
         for name in DB_FILES:
             afc.rename(f"{ITLP}/{name}.new", f"{ITLP}/{name}")
     except BaseException:
-        log("Échec : restauration des bases d'origine…")
+        log(tr("Échec : restauration des bases d'origine…"))
         for name in DB_FILES:
             _put_verified(afc, originals[name], f"{ITLP}/{name}")
         raise
@@ -100,14 +101,14 @@ def transaction(dev, info, change, log=print, progress=lambda done, total: None,
     """change(lib, art) -> (fichiers à envoyer {distant: local}, fichiers à effacer)."""
     commands = dev.get_value(POSTPROCESS)
     if not commands:
-        raise IOError("l'iPod n'a pas renvoyé ses commandes SQL")
+        raise IOError(tr("l'iPod n'a pas renvoyé ses commandes SQL"))
     with dev.afc() as afc, dev.sync_session(afc), tempfile.TemporaryDirectory() as tmp:
         for name in DB_FILES:
             for suffix in ("-wal", "-journal"):
                 if afc.exists(f"{ITLP}/{name}{suffix}"):
-                    raise IOError(f"{name}{suffix} présent : fermez Musique et redémarrez l'iPod")
+                    raise IOError(tr("{file} présent : fermez Musique et redémarrez l'iPod").format(file=name + suffix))
         saved = backup.backup(afc, BACKUPS, info, log=lambda *_: None, full=False)
-        log(f"Sauvegarde : {saved}")
+        log(tr("Sauvegarde : {path}").format(path=saved))
         work = pathlib.Path(tmp)
         for name in DB_FILES:
             shutil.copy(saved / "fichiers" / ITLP.lstrip("/") / name, work / name)
@@ -140,13 +141,13 @@ def transaction(dev, info, change, log=print, progress=lambda done, total: None,
             done = 0
             for remote, local in uploads.items():
                 afc.makedirs(remote.rsplit("/", 1)[0])
-                log(f"Envoi de {local.name}…")
+                log(tr("Envoi de {name}…").format(name=local.name))
                 sent.append(remote)
                 with open(local, "rb") as f:
                     size = afc.write_from(f, remote, lambda n: progress(done + n, total))
                 done += size
                 if int(afc.stat(remote)["st_size"]) != size:
-                    raise IOError(f"taille incorrecte sur l'iPod : {remote}")
+                    raise IOError(tr("taille incorrecte sur l'iPod : {path}").format(path=remote))
             if art.dirty:
                 afc.makedirs(artwork.ARTWORK_DIR)
                 _put_verified(afc, (work / "ArtworkDB").read_bytes(), ARTDB)
@@ -170,19 +171,18 @@ def add_files(dev, info, paths, log=print, cover=None, progress=lambda done, tot
     with tempfile.TemporaryDirectory() as converted:
         tracks = []  # tout préparer avant de toucher à l'iPod
         for p in paths:
-            log(f"Analyse de {pathlib.Path(p).name}…")
+            log(tr("Analyse de {name}…").format(name=pathlib.Path(p).name))
             tracks.append(media.prepare(p, converted))
         need = sum(t.size for t in tracks)
         free = (info.get("disque") or {}).get("AmountDataAvailable", 0)
         if need > free - 50_000_000:
-            raise IOError(f"espace insuffisant sur l'iPod : {need / 1e6:.0f} Mo à envoyer, "
-                          f"{free / 1e6:.0f} Mo libres")
+            raise IOError(tr("espace insuffisant sur l'iPod : {need} Mo à envoyer, {free} Mo libres").format(need=f"{need / 1e6:.0f}", free=f"{free / 1e6:.0f}"))
 
         def change(lib, art):
             uploads = {}
             for t in tracks:
                 if lib.is_duplicate(t):
-                    log(f"Déjà présent, ignoré : {t.title}")
+                    log(tr("Déjà présent, ignoré : {title}").format(title=t.title))
                     continue
                 pid, location = lib.add(t, info.get("DeviceName") or "iPod")
                 uploads[f"/{MUSIC_BASE}/{location}"] = t.path
@@ -242,7 +242,7 @@ def export_tracks(dev, pids, dest, log=print, progress=lambda done, total: None)
                 out, k = dest / f"{name} ({k}){suffix}", k + 1
             with open(out, "xb") as f:
                 afc.read_to(f"/{MUSIC_BASE}/{t['chemin']}", f)
-            log(f"Exporté : {out.name}")
+            log(tr("Exporté : {name}").format(name=out.name))
             progress(n + 1, len(wanted))
 
 
@@ -294,4 +294,4 @@ def restore(dev, saved, log=print):
             for f in art:
                 _put_verified(afc, f.read_bytes(), f"{artwork.ARTWORK_DIR}/{f.name}")
         push_databases(afc, files, current, log)
-    log("Sauvegarde restaurée.")
+    log(tr("Sauvegarde restaurée."))

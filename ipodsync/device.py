@@ -7,6 +7,8 @@ import sys
 import plistlib
 import time
 
+from .i18n import tr
+
 _PREFIXES = ("/opt/homebrew/lib", "/usr/local/lib")
 
 AFC_RDONLY, AFC_WRONLY = 1, 3
@@ -23,7 +25,7 @@ class DeviceError(Exception):
 
 class AFCError(DeviceError):
     def __init__(self, code, what):
-        super().__init__(f"erreur AFC {code} : {what}")
+        super().__init__(tr("erreur AFC {code} : {what}").format(code=code, what=what))
         self.code = code
 
 
@@ -36,7 +38,7 @@ def _load(name):
     found = ctypes.util.find_library(name)
     if found:
         return C.CDLL(found)
-    raise DeviceError(f"bibliothèque {name} introuvable (brew install libimobiledevice)")
+    raise DeviceError(tr("bibliothèque {name} introuvable (brew install libimobiledevice)").format(name=name))
 
 
 _libs = None
@@ -108,12 +110,12 @@ class Device:
         imd, _ = _lib()
         self._dev, self._lock = C.c_void_p(), C.c_void_p()
         if imd.idevice_new(C.byref(self._dev), udid.encode() if udid else None):
-            raise DeviceError("aucun appareil iOS détecté en USB")
+            raise DeviceError(tr("aucun appareil iOS détecté en USB"))
         rc = imd.lockdownd_client_new_with_handshake(
             self._dev, C.byref(self._lock), b"ipodsync")
         if rc:
             imd.idevice_free(self._dev)
-            raise DeviceError(f"échec de la connexion lockdown/appairage (code {rc})")
+            raise DeviceError(tr("échec de la connexion lockdown/appairage (code {code})").format(code=rc))
 
     def close(self):
         imd, _ = _lib()
@@ -148,7 +150,7 @@ class Device:
         svc, client = C.c_void_p(), C.c_void_p()
         rc = imd.lockdownd_start_service(self._lock, name, C.byref(svc))
         if rc:
-            raise DeviceError(f"service {name.decode()} indisponible (code {rc})")
+            raise DeviceError(tr("service {name} indisponible (code {code})").format(name=name.decode(), code=rc))
         rc = imd.afc_client_new(self._dev, svc, C.byref(client))
         imd.lockdownd_service_descriptor_free(svc)
         if rc:
@@ -161,11 +163,11 @@ class Device:
         rc = imd.lockdownd_start_service(
             self._lock, b"com.apple.mobile.notification_proxy", C.byref(svc))
         if rc:
-            raise DeviceError(f"notification_proxy indisponible (code {rc})")
+            raise DeviceError(tr("notification_proxy indisponible (code {code})").format(code=rc))
         rc = imd.np_client_new(self._dev, svc, C.byref(client))
         imd.lockdownd_service_descriptor_free(svc)
         if rc or imd.np_post_notification(client, name.encode()):
-            raise DeviceError(f"notification {name} non envoyée")
+            raise DeviceError(tr("notification {name} non envoyée").format(name=name))
         imd.np_client_free(client)
 
     @contextlib.contextmanager
@@ -262,8 +264,8 @@ class AFC:
                     if e.code != AFC_E_OP_WOULD_BLOCK:
                         raise
                     if attempt == 59:
-                        raise DeviceError("l'iPod reste occupé : débloquez-le, "
-                                          "fermez Musique puis réessayez") from e
+                        raise DeviceError(tr("l'iPod reste occupé : débloquez-le, "
+                                             "fermez Musique puis réessayez")) from e
                     time.sleep(0.5)
             try:
                 yield
@@ -283,7 +285,7 @@ class AFC:
                     part = chunk[sent:]
                     self._call("afc_file_write", path, handle, part, len(part), C.byref(n))
                     if not n.value:
-                        raise AFCError(-1, f"écriture bloquée : {path}")
+                        raise AFCError(-1, tr("écriture bloquée : {path}").format(path=path))
                     sent += n.value
                 total += sent
                 if progress:

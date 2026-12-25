@@ -1,5 +1,7 @@
 <div align="center">
 
+**Français** · [English](README.en.md)
+
 <img src="assets/icone.png" width="140" alt="Icône d'iPod Sync">
 
 # iPod Sync
@@ -49,8 +51,12 @@ conservées, les plus anciennes sont effacées automatiquement.
     python3 -m ipodsync liste "Nom" IDENTIFIANT…   (--supprimer pour l'effacer)
     python3 -m ipodsync restaurer sauvegardes/DATE
 
+## 🌍 Langues
+L'application est en français si le Mac est en français, en anglais sinon. La ligne de commande
+reste en français.
+
 ## 🧪 Tests
-    python3 -m unittest tests.test_tools tests.test_library tests.test_artwork tests.test_downloads tests.test_collection
+    python3 -m unittest tests.test_tools tests.test_library tests.test_artwork tests.test_downloads tests.test_collection tests.test_i18n
 
 
 ## 💿 Albums, place libre et doublons

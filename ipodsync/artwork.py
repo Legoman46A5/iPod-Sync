@@ -8,6 +8,7 @@ import struct
 import subprocess
 
 from .media import tool
+from .i18n import tr
 
 # FormatId : (côté, ordre récursif « PixelOrder 1 », marge annoncée, non appliquée)
 FORMATS = {3001: (256, True, 1), 3002: (128, True, 1), 3005: (320, False, 0),
@@ -31,7 +32,7 @@ def _decode(image_path, side):
         [tool("ffmpeg"), "-v", "error", "-i", str(image_path), "-map", "0:v:0", "-frames:v", "1",
          "-vf", vf, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True)
     if run.returncode or len(run.stdout) != side * side * 3:
-        raise ArtworkError(f"image illisible : {image_path}")
+        raise ArtworkError(tr("image illisible : {path}").format(path=image_path))
     return run.stdout
 
 
@@ -126,7 +127,7 @@ def parse_db(data):
     """Relit une ArtworkDB et renvoie la même structure que build_db attend."""
     def head(off, tag):
         if data[off:off + 4] != tag:
-            raise ArtworkError(f"ArtworkDB : {tag.decode()} attendu à l'offset {off}")
+            raise ArtworkError(tr("ArtworkDB : {tag} attendu à l'offset {offset}").format(tag=tag.decode(), offset=off))
         return struct.unpack_from("<II", data, off + 4)
 
     if not data:
