@@ -27,9 +27,10 @@ class Job:
 
 
 class Queue:
-    def __init__(self, download, workers=6):
+    def __init__(self, download, workers=6, pause=3):
         """download(song, dossier, log, progress) -> chemin du fichier prêt."""
         self.download, self.jobs, self.lock = download, [], threading.Lock()
+        self.pause = pause  # secondes avant le second essai
         self.root = pathlib.Path(tempfile.mkdtemp(prefix="ipodsync-"))
         self.pool = concurrent.futures.ThreadPoolExecutor(workers)
 
@@ -55,8 +56,7 @@ class Queue:
             return
         job.state = LOADING
         try:
-            job.folder = pathlib.Path(tempfile.mkdtemp(dir=self.root))
-            path = self.download(job.song, job.folder, lambda *_: None, progress)
+            path = self._download(job, progress)
             if job.cancel.is_set():
                 raise Cancelled
             job.path, job.percent, job.state = path, 100, READY
@@ -64,6 +64,18 @@ class Queue:
             job.state = CANCELLED if job.cancel.is_set() else FAILED
             job.error = "" if job.cancel.is_set() else str(e)
             self._clean(job)
+
+    def _download(self, job, progress):
+        """Un échec de YouTube est souvent passager : un second essai avant d'abandonner."""
+        for last in (False, True):
+            job.folder = pathlib.Path(tempfile.mkdtemp(dir=self.root))
+            try:
+                return self.download(job.song, job.folder, lambda *_: None, progress)
+            except Exception:
+                if last or job.cancel.wait(self.pause):
+                    raise
+                self._clean(job)
+                job.percent = 0
 
     def _clean(self, job):
         if job.folder:

@@ -30,7 +30,7 @@ class QueueTests(unittest.TestCase):
             out.write_bytes(b"x")
             return out
 
-        q = downloads.Queue(download)
+        q = downloads.Queue(download, pause=0)
         self.assertEqual(q.add([{"id": i} for i in "abca"]), 3)
         a, b, c = q.jobs
         wait(lambda: a.state == downloads.READY and b.state == downloads.FAILED)
@@ -46,6 +46,25 @@ class QueueTests(unittest.TestCase):
         broken.clear()
         q.retry(b)
         wait(lambda: b.state == downloads.READY)
+        q.shutdown()
+
+
+    def test_one_automatic_retry(self):
+        attempts = []
+
+        def download(song, folder, log, progress):
+            attempts.append(folder)
+            if len(attempts) == 1:
+                raise IOError("coupure passagère")
+            out = folder / "x.m4a"
+            out.write_bytes(b"x")
+            return out
+
+        q = downloads.Queue(download, pause=0)
+        q.add([{"id": "a"}])
+        wait(lambda: q.jobs[0].state == downloads.READY)
+        self.assertEqual(len(attempts), 2)
+        self.assertFalse(attempts[0].exists())  # le dossier du premier essai est effacé
         q.shutdown()
 
 

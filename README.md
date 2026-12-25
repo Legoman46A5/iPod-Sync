@@ -6,7 +6,7 @@ Ajout, lecture et pochettes validés sur l'appareil ; détail dans `docs/COMPATI
 
 ## Installation et application
     sh scripts/installer.sh
-    sh scripts/construire_app.sh     # produit dist/iPod Sync.app
+    sh scripts/construire_app.sh     # produit dist/iPod Sync.app (autonome, sans Homebrew à l’usage)
     .venv/bin/python -m ipodsync.gui # ou lancer l'interface sans construire
 
 Les sauvegardes de l'application vont dans `~/Library/Application Support/iPodSync/`,

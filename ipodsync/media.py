@@ -4,6 +4,7 @@ import json
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 
 # codec -> (extension sur l'iPod, code audio_format). Le code ALAC reste à valider sur l'iPod.
@@ -11,9 +12,16 @@ FORMATS = {"mp3": (".mp3", 301), "aac": (".m4a", 502), "alac": (".m4a", 502)}
 LOSSLESS = ("flac", "alac", "ape", "wavpack", "tta")
 
 
+def find_tool(name):
+    """Outil embarqué dans l'application, sinon celui de la machine (ou None)."""
+    bundled = getattr(sys, "_MEIPASS", None)
+    return ((bundled and shutil.which(name, path=bundled)) or shutil.which(name)
+            or shutil.which(name, path="/opt/homebrew/bin:/usr/local/bin"))
+
+
 def tool(name):
     """Chemin de ffmpeg/ffprobe, y compris depuis une application lancée par le Finder."""
-    found = shutil.which(name) or shutil.which(name, path="/opt/homebrew/bin:/usr/local/bin")
+    found = find_tool(name)
     if not found:
         raise MediaError(f"{name} introuvable (brew install ffmpeg)")
     return found

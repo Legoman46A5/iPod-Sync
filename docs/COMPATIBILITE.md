@@ -36,7 +36,9 @@ commande « restaurer » sur l'appareil.
 - Fichiers issus de YouTube : AAC-LC 128 kbit/s, 44,1 kHz, stéréo, sans réencodage.
 
 ## Limites
-- L'application dépend de libimobiledevice et ffmpeg installés par Homebrew sur ce Mac.
+- L'application construite est autonome (ffmpeg, ffprobe, deno et libimobiledevice embarqués),
+  vérifié avec l'accès à Homebrew bloqué. Jamais essayée sur un autre Mac ; Apple Silicon seulement,
+  non signée ni notarisée. Les outils Homebrew embarqués imposent macOS 27.2 ou plus récent. La ligne de commande, elle, utilise toujours Homebrew.
 - WAV et AIFF sont convertis en ALAC (sans perte, 16 bits, 48 kHz maximum).
 - Le tri reprend une approximation de `iPhoneSortKey` (libgpod), à vérifier avec des accents.
 - YouTube peut changer à tout moment : le mode rapide a un secours plus lent (6 s d'attente par\n  morceau) ; sinon, mettre à jour yt-dlp et reconstruire l'application.\n- Chaque modification copie bases et pochettes dans `sauvegardes/` ; seules les 20 plus récentes sont conservées.

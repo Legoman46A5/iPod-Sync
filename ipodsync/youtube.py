@@ -5,11 +5,10 @@ Seule partie de l'application qui utilise Internet ; aucun compte.
 import concurrent.futures
 import pathlib
 import re
-import shutil
 import subprocess
 import unicodedata
 
-from .media import MediaError, tool
+from .media import MediaError, find_tool, tool
 
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 # Modes d'accès de yt-dlp, dans l'ordre : « visionos » sert le même AAC sans l'attente de 6 s
@@ -251,7 +250,7 @@ def download(song, workdir, log=print, progress=lambda done, total: None):
         if total:
             progress(d.get("downloaded_bytes", 0), total)
 
-    deno = shutil.which("deno") or shutil.which("deno", path="/opt/homebrew/bin:/usr/local/bin")
+    deno = find_tool("deno")
     options = {
         # AAC en priorité : lu par l'iPod sans reconversion.
         "format": "bestaudio[acodec^=mp4a]/bestaudio[ext=m4a]",

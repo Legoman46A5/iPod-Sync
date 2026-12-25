@@ -3,6 +3,7 @@ import contextlib
 import ctypes as C
 import ctypes.util
 import os
+import sys
 import plistlib
 import time
 
@@ -27,7 +28,8 @@ class AFCError(DeviceError):
 
 
 def _load(name):
-    for prefix in _PREFIXES:
+    bundled = getattr(sys, "_MEIPASS", None)  # bibliothèque embarquée dans l'application
+    for prefix in ((bundled,) if bundled else ()) + _PREFIXES:
         path = os.path.join(prefix, f"lib{name}.dylib")
         if os.path.exists(path):
             return C.CDLL(path)
