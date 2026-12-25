@@ -64,7 +64,9 @@ class Window(QMainWindow):
 
         self.status = QLabel("Recherche de l'iPod…")
         self.storage = QProgressBar()
-        self.storage.setFormat("")
+        self.storage.setTextVisible(False)  # macOS ne dessine pas le texte d'une barre
+        self.summary = QLabel()
+        self.summary.setStyleSheet("font-size: 15px; font-weight: bold;")
         self.search = QLineEdit(placeholderText="Rechercher un titre, un artiste, un album")
         self.search.textChanged.connect(self.fill)
         self.view = QComboBox()
@@ -134,7 +136,7 @@ class Window(QMainWindow):
         self.tabs.addTab(self.youtube, "YouTube Music")
 
         layout = QVBoxLayout()
-        for widget in (self.status, self.storage, self.tabs):
+        for widget in (self.status, self.summary, self.storage, self.tabs):
             layout.addWidget(widget)
         self.tabs.currentChanged.connect(lambda tab: drop.setVisible(tab == 0))
         for widget in (drop, self.progress, QLabel("Journal de diagnostic"), self.journal):
@@ -200,6 +202,8 @@ class Window(QMainWindow):
             else:
                 self.data = None
                 self.youtube.set_library([], None)
+                self.summary.clear()
+                self.storage.reset()
                 self.fill()
         if not connected:
             self.status.setText("● Aucun iPod connecté — branchez-le en USB")
@@ -213,12 +217,13 @@ class Window(QMainWindow):
             disk = info.get("disque") or {}
             total, free = disk.get("TotalDataCapacity", 0), disk.get("AmountDataAvailable", 0)
             self.status.setText(f"● {info.get('DeviceName')} connecté — iOS "
-                                f"{info.get('ProductVersion')} — {len(self.data['morceaux'])} morceau(x)")
+                                f"{info.get('ProductVersion')}")
             self.storage.setMaximum(1000)
             self.storage.setValue(int((total - free) * 1000 / total) if total else 0)
             songs = max(free - collection.RESERVE, 0) // collection.estimate_bytes([{"duree": ""}])
-            self.storage.setFormat(f"{free / 1e9:.2f} Go libres sur {total / 1e9:.2f} Go "
-                                   f"(environ {songs} morceaux)")
+            space = (f"{free / 1e9:.2f} Go libres sur {total / 1e9:.2f} Go "
+                     f"(encore environ {songs} morceaux)") if total else "place libre inconnue"
+            self.summary.setText(f"{len(self.data['morceaux'])} morceau(x) sur l'iPod — {space}")
             self.youtube.set_library(self.data["morceaux"], free if total else None)
             self.fill()
 
