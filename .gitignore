@@ -12,3 +12,4 @@ build/
 *.aif
 *.aiff
 .DS_Store
+vendor/

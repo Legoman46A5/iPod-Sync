@@ -16,9 +16,9 @@ if "--verifier-autonome" in sys.argv:  # outils embarqués et lecture de l'iPod,
 
     from ipodsync import artwork, device, media, sync, youtube
 
-    for name in ("ffmpeg", "ffprobe", "deno"):
+    for name in ("ffmpeg", "ffprobe", "qjs"):
         path = media.tool(name)
-        subprocess.run([path, "-version" if name != "deno" else "--version"], check=True,
+        subprocess.run([path, "-e", "1"] if name == "qjs" else [path, "-version"], check=True,
                        capture_output=True)
         print(name, "embarqué" if path.startswith(sys._MEIPASS) else f"EXTERNE : {path}")
     with tempfile.TemporaryDirectory() as tmp:

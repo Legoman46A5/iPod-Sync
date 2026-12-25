@@ -7,5 +7,5 @@ CONTENU="$(mktemp -d)"
 trap 'rm -rf "$CONTENU"' EXIT
 ditto "dist/iPod Sync.app" "$CONTENU/iPod Sync.app"
 ln -s /Applications "$CONTENU/Applications"
-hdiutil create -quiet -ov -volname "iPod Sync" -srcfolder "$CONTENU" -format UDZO "dist/iPod Sync.dmg"
+hdiutil create -quiet -ov -volname "iPod Sync" -srcfolder "$CONTENU" -format ULMO "dist/iPod Sync.dmg"
 echo "Installateur : dist/iPod Sync.dmg"

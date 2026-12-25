@@ -19,19 +19,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
       - uses: msys2/setup-msys2@v2
         id: msys2
         with:
           msystem: UCRT64
           update: true
-          install: mingw-w64-ucrt-x86_64-libimobiledevice mingw-w64-ucrt-x86_64-libplist
+          install: >-
+            mingw-w64-ucrt-x86_64-libimobiledevice mingw-w64-ucrt-x86_64-libplist
+            mingw-w64-ucrt-x86_64-quickjs-ng mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-zlib make diffutils curl tar xz
       - name: Dépendances
         run: |
-          choco install ffmpeg -y --no-progress
           python -m pip install "PySide6-Essentials>=6.7" "pyinstaller>=6.10" pillow ytmusicapi "yt-dlp[default]"
+      - name: ffmpeg réduit
+        shell: msys2 {0}
+        run: sh scripts/construire_ffmpeg.sh
       - name: Tests
         shell: pwsh
         run: |
@@ -42,11 +44,10 @@ jobs:
         run: |
           $dll = "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
           $env:PATH = "$dll;$env:PATH"
-          $ffmpeg = "$env:ChocolateyInstall\lib\ffmpeg\tools\ffmpeg\bin"
           $options = @(
             "--noconfirm", "--windowed", "--name", "iPod Sync", "--icon", "assets/icone.png", "--paths", ".",
-            "--add-binary", "$ffmpeg\ffmpeg.exe:.", "--add-binary", "$ffmpeg\ffprobe.exe:.",
-            "--add-binary", "$((Get-Command deno).Source):.")
+            "--add-binary", "vendor\ffmpeg.exe:.", "--add-binary", "vendor\ffprobe.exe:.",
+            "--add-binary", "$dll\qjs.exe:.")
           foreach ($f in Get-ChildItem "$dll\libimobiledevice-1.0*.dll", "$dll\libplist-2.0*.dll") {
             $options += "--add-binary", "$($f.FullName):."
           }
@@ -60,12 +61,30 @@ jobs:
           $p = Start-Process "dist\iPod Sync\iPod Sync.exe" "--verifier-autonome" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "le contrôle ne se termine pas" }
           if ($p.ExitCode -ne 0) { throw "le contrôle a échoué (code $($p.ExitCode))" }
-      - name: Publication du .zip dans la release de la version
+      - name: Installateur
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "0.0.0" }
+          & $iscc "/DVersion=$version" scripts\installeur_windows.iss
+          if ($LASTEXITCODE -ne 0) { throw "installateur non construit" }
+      - name: Essai de l'installateur
+        shell: pwsh
+        run: |
+          $cible = "$env:RUNNER_TEMP\installe"
+          $p = Start-Process "dist\iPod-Sync-Windows-Setup.exe" "/VERYSILENT", "/SUPPRESSMSGBOXES", "/DIR=$cible" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "installation échouée (code $($p.ExitCode))" }
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $p = Start-Process "$cible\iPod Sync.exe" "--verifier-autonome" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "le contrôle ne se termine pas" }
+          if ($p.ExitCode -ne 0) { throw "l'application installée ne passe pas le contrôle" }
+          Get-Item "dist\iPod-Sync-Windows-Setup.exe" | ForEach-Object { "Installateur : {0:N0} Mo" -f ($_.Length / 1MB) }
+      - name: Publication dans la release de la version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          Compress-Archive -Path "dist\iPod Sync" -DestinationPath iPod-Sync-Windows.zip
-          gh release upload "${{ github.ref_name }}" iPod-Sync-Windows.zip --clobber
+          gh release upload "${{ github.ref_name }}" dist\iPod-Sync-Windows-Setup.exe --clobber
           exit $LASTEXITCODE

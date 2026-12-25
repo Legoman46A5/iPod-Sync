@@ -32,8 +32,8 @@
 Built and checked automatically, **not yet tried with an iPod**.
 
 1. Install “Apple Devices” (Microsoft Store) or iTunes, for the USB driver.
-2. Download `iPod-Sync-Windows.zip` from the [latest release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
-3. Extract everything, then run `iPod Sync.exe`.
+2. Download `iPod-Sync-Windows-Setup.exe` from the [latest release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
+3. Run it and follow the installer (no administrator password needed).
 
 ## 🗺️ Roadmap
 

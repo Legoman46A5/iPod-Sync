@@ -252,7 +252,9 @@ def download(song, workdir, log=print, progress=lambda done, total: None):
         if total:
             progress(d.get("downloaded_bytes", 0), total)
 
-    deno = find_tool("deno")
+    # QuickJS est embarqué (2 Mo) ; deno, s'il est installé, sert en développement.
+    runtime = next(((name, path) for name, binary in (("quickjs", "qjs"), ("deno", "deno"))
+                    if (path := find_tool(binary))), None)
     options = {
         # AAC en priorité : lu par l'iPod sans reconversion.
         "format": "bestaudio[acodec^=mp4a]/bestaudio[ext=m4a]",
@@ -260,8 +262,8 @@ def download(song, workdir, log=print, progress=lambda done, total: None):
         "quiet": True, "noprogress": True, "progress_hooks": [hook], "fixup": "never",
         "ffmpeg_location": tool("ffmpeg"),
     }
-    if deno:
-        options["js_runtimes"] = {"deno": {"path": deno}}
+    if runtime:
+        options["js_runtimes"] = {runtime[0]: {"path": runtime[1]}}
     log(tr("Téléchargement : {artist} — {title}").format(artist=song['artiste'], title=song['titre']))
     for clients in CLIENTS:
         try:
