@@ -5,12 +5,12 @@ import traceback
 from PySide6.QtCore import QSize, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QIcon, QImage, QPixmap
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
+    QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
     QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
     QPlainTextEdit, QProgressBar, QPushButton, QTableWidget, QTableWidgetItem, QTabWidget,
     QVBoxLayout, QWidget)
 
-from . import device, sync
+from . import collection, device, sync
 from .artwork import stride_pixels
 from .cli import collect_info
 from .gui_youtube import YouTubePage
@@ -60,12 +60,16 @@ class Window(QMainWindow):
         self.setAcceptDrops(True)
         self.worker, self.connected, self.data = None, False, None
         self.checked = set()  # pid cochés, conservés quand la recherche filtre la liste
+        self.rows = []  # pid représentés par chaque ligne (un morceau ou un album)
 
         self.status = QLabel("Recherche de l'iPod…")
         self.storage = QProgressBar()
         self.storage.setFormat("")
         self.search = QLineEdit(placeholderText="Rechercher un titre, un artiste, un album")
         self.search.textChanged.connect(self.fill)
+        self.view = QComboBox()
+        self.view.addItems(["Morceaux", "Albums"])
+        self.view.currentIndexChanged.connect(self.change_view)
 
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(["", "Titre", "Artiste", "Album", "Durée"])
@@ -79,7 +83,7 @@ class Window(QMainWindow):
         for column, width in ((0, 84), (4, 70)):
             header.setSectionResizeMode(column, QHeaderView.Fixed)
             self.table.setColumnWidth(column, width)
-        self.table.itemDoubleClicked.connect(lambda *_: self.edit())
+        self.table.itemDoubleClicked.connect(lambda item: self.activate(item.row()))
 
         self.table.itemChanged.connect(self.check_changed)
         self.table.itemSelectionChanged.connect(self.update_delete)
@@ -116,7 +120,10 @@ class Window(QMainWindow):
 
         library_page = QWidget()
         page = QVBoxLayout(library_page)
-        page.addWidget(self.search)
+        top = QHBoxLayout()
+        top.addWidget(self.view)
+        top.addWidget(self.search, 1)
+        page.addLayout(top)
         page.addLayout(selection)
         page.addWidget(self.table)
         page.addLayout(buttons)
@@ -192,6 +199,7 @@ class Window(QMainWindow):
                 self.refresh()
             else:
                 self.data = None
+                self.youtube.set_library([], None)
                 self.fill()
         if not connected:
             self.status.setText("● Aucun iPod connecté — branchez-le en USB")
@@ -208,10 +216,21 @@ class Window(QMainWindow):
                                 f"{info.get('ProductVersion')} — {len(self.data['morceaux'])} morceau(x)")
             self.storage.setMaximum(1000)
             self.storage.setValue(int((total - free) * 1000 / total) if total else 0)
-            self.storage.setFormat(f"{free / 1e9:.2f} Go libres sur {total / 1e9:.2f} Go")
+            songs = max(free - collection.RESERVE, 0) // collection.estimate_bytes([{"duree": ""}])
+            self.storage.setFormat(f"{free / 1e9:.2f} Go libres sur {total / 1e9:.2f} Go "
+                                   f"(environ {songs} morceaux)")
+            self.youtube.set_library(self.data["morceaux"], free if total else None)
             self.fill()
 
         self.run(job, "Lecture de la bibliothèque…", then)
+
+    def change_view(self):
+        albums = self.view.currentIndex() == 1
+        self.table.setHorizontalHeaderLabels(
+            ["", "Album", "Artiste", "Morceaux", "Durée"] if albums else
+            ["", "Titre", "Artiste", "Album", "Durée"])
+        self.table.clearSelection()
+        self.fill()
 
     def fill(self):
         tracks = self.data["morceaux"] if self.data else []
@@ -220,46 +239,65 @@ class Window(QMainWindow):
             str(t[k] or "") for k in ("titre", "artiste", "album")).casefold()]
         if self.data:
             self.checked &= {t["pid"] for t in self.data["morceaux"]}
+        if self.view.currentIndex() == 1:
+            # Un album trouvé par la recherche reste entier : on le supprime ou l'exporte en bloc.
+            found = {t["pid"] for t in tracks}
+            entries = [(a["pids"], a["image"], a["duree_ms"],
+                        [a["album"] or "Sans album", a["artiste"], str(a["morceaux"])])
+                       for a in collection.albums(self.data["morceaux"] if self.data else [])
+                       if found & set(a["pids"])]
+        else:
+            entries = [([t["pid"]], t["image"], t["duree_ms"],
+                        [t["titre"], t["artiste"] or "", t["album"] or ""]) for t in tracks]
+        self.rows = [pids for pids, *_ in entries]
         self.table.blockSignals(True)
-        self.table.setRowCount(len(tracks))
-        for row, t in enumerate(tracks):
-            seconds = int(t["duree_ms"] // 1000)
-            values = ["", t["titre"], t["artiste"] or "", t["album"] or "",
-                      f"{seconds // 60}:{seconds % 60:02d}"]
+        self.table.setRowCount(len(entries))
+        for row, (pids, image, duration, texts) in enumerate(entries):
+            seconds = int(duration // 1000)
+            values = ["", *texts, f"{seconds // 60}:{seconds % 60:02d}"]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 if column == 0:
-                    item.setData(Qt.UserRole, t["pid"])
                     item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-                    item.setCheckState(Qt.Checked if t["pid"] in self.checked else Qt.Unchecked)
-                    data = self.data["vignettes"].get(t["image"])
+                    number = len(self.checked.intersection(pids))
+                    item.setCheckState(Qt.Checked if number == len(pids) else
+                                       Qt.PartiallyChecked if number else Qt.Unchecked)
+                    data = self.data["vignettes"].get(image)
                     if data:
                         item.setIcon(thumbnail(data))
                 self.table.setItem(row, column, item)
         self.table.blockSignals(False)
         self.update_delete()
 
+    def activate(self, row):
+        """Double-clic : ouvre l'album, ou modifie le morceau."""
+        if self.view.currentIndex() == 0:
+            return self.edit()
+        title, artist = self.table.item(row, 1).text(), self.table.item(row, 2).text()
+        first = next(t for t in self.data["morceaux"] if t["pid"] == self.rows[row][0])
+        self.view.setCurrentIndex(0)
+        self.search.setText(title if first["album"] else artist)
+
     def selected(self):
-        """Les morceaux cochés ; à défaut, les lignes surlignées."""
+        """Les morceaux cochés ; à défaut, ceux des lignes surlignées."""
         if self.checked and self.data:
             return [t["pid"] for t in self.data["morceaux"] if t["pid"] in self.checked]
         rows = sorted({i.row() for i in self.table.selectedIndexes()})
-        return [self.table.item(r, 0).data(Qt.UserRole) for r in rows]
+        return [pid for r in rows for pid in self.rows[r]]
 
     def check_changed(self, item):
         if item.column() == 0:
-            pid = item.data(Qt.UserRole)
+            pids = self.rows[item.row()]
             if item.checkState() == Qt.Checked:
-                self.checked.add(pid)
+                self.checked.update(pids)
             else:
-                self.checked.discard(pid)
+                self.checked.difference_update(pids)
             self.update_delete()
 
     def set_checks(self, on):
         """Coche les morceaux affichés, ou décoche tout."""
         if on:
-            self.checked |= {self.table.item(r, 0).data(Qt.UserRole)
-                             for r in range(self.table.rowCount())}
+            self.checked.update(pid for pids in self.rows for pid in pids)
         else:
             self.checked.clear()
             self.table.clearSelection()

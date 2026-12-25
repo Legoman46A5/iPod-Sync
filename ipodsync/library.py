@@ -61,10 +61,11 @@ class Library:
     def tracks(self):
         cur = self.db.execute(
             "select i.pid, i.title, i.artist, i.album, i.total_time_ms, l.location, l.file_size, "
-            "i.artwork_cache_id "
+            "i.artwork_cache_id, i.album_pid, i.album_artist "
             "from item i left join loc.location l on l.item_pid = i.pid "
             "order by i.artist_order, i.album_order, i.disc_number, i.track_number, i.title_order")
-        keys = ("pid", "titre", "artiste", "album", "duree_ms", "chemin", "taille", "image")
+        keys = ("pid", "titre", "artiste", "album", "duree_ms", "chemin", "taille", "image",
+                "album_pid", "artiste_album")
         return [dict(zip(keys, row)) for row in cur]
 
     def _primary_container(self, device_name, now):

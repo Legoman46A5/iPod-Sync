@@ -8,9 +8,9 @@ from PySide6.QtCore import QObject, QSize, Qt, Signal
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton,
-    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+    QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
-from . import downloads, youtube
+from . import collection, downloads, youtube
 
 KIND_LABELS = (("Morceaux", "songs"), ("Albums", "albums"), ("Artistes", "artists"),
                ("Playlists", "playlists"))
@@ -57,6 +57,7 @@ class YouTubePage(QWidget):
         self.queue = downloads.Queue(youtube.download)
         self.items, self.history, self.generation = [], [], 0
         self.player, self.preview_dir = None, tempfile.TemporaryDirectory()
+        self.on_ipod, self.free = [], None  # morceaux de l'iPod, octets libres
 
         self.kind = QComboBox()
         for label, value in KIND_LABELS:
@@ -71,7 +72,8 @@ class YouTubePage(QWidget):
         self.back.clicked.connect(self.go_back)
         self.title = QLabel()
 
-        self.results = make_table(["", "Titre", "Artiste", "Album / type", "Durée"], {0: 56, 4: 70})
+        self.results = make_table(["", "Titre", "Artiste", "Album / type", "Durée", "iPod"],
+                                  {0: 56, 4: 70, 5: 60})
         self.results.verticalHeader().setDefaultSectionSize(50)
         self.results.itemDoubleClicked.connect(lambda item: self.activate(item.row()))
 
@@ -157,7 +159,8 @@ class YouTubePage(QWidget):
             note = item["album"]
             if item["type"] != "song":
                 note = " · ".join(x for x in (TYPE_NAMES[item["type"]], note) if x)
-            values = ["", item["titre"], item["artiste"], note, item["duree"]]
+            values = ["", item["titre"], item["artiste"], note, item["duree"],
+                      collection.mark(item, self.on_ipod)]
             for column, value in enumerate(values):
                 self.results.setItem(row, column, QTableWidgetItem(value))
         generation = self.generation
@@ -166,6 +169,11 @@ class YouTubePage(QWidget):
             if url:
                 self.background.run(lambda u=url: youtube.fetch(u),
                                     lambda data, error, r=row, g=generation: self.set_cover(g, r, data))
+
+    def set_library(self, tracks, free):
+        self.on_ipod, self.free = tracks, free
+        for row, item in enumerate(self.items):
+            self.results.item(row, 5).setText(collection.mark(item, tracks))
 
     def set_cover(self, generation, row, data):
         pixmap = QPixmap()
@@ -202,11 +210,29 @@ class YouTubePage(QWidget):
             if error:
                 self.log(f"YouTube Music : {error}")
             elif songs:
-                self.log(f"{self.queue.add(songs)} morceau(x) ajouté(s) à la file d'attente")
+                self.add_to_queue(songs)
             else:
                 self.log("Ouvrez l'artiste pour choisir ses albums ou morceaux.")
 
         self.background.run(lambda: youtube.songs_of(items), then)
+
+    def add_to_queue(self, songs):
+        new = [s for s in songs if not collection.matches(s, self.on_ipod, same_album=True)]
+        if len(new) < len(songs):
+            self.log(f"{len(songs) - len(new)} morceau(x) déjà sur l'iPod, non retéléchargé(s)")
+        if not new:
+            return
+        if self.free is not None:
+            waiting = [j.song for j in self.queue.jobs if j.state in downloads.ACTIVE]
+            need = collection.estimate_bytes(waiting + new)
+            available = max(self.free - collection.RESERVE, 0)
+            if need > available:
+                QMessageBox.warning(
+                    self, "iPod Sync", "Pas assez de place sur l'iPod.\n\n"
+                    f"À envoyer (file d'attente comprise) : environ {need / 1e6:.0f} Mo\n"
+                    f"Disponible : {available / 1e6:.0f} Mo")
+                return
+        self.log(f"{self.queue.add(new)} morceau(x) ajouté(s) à la file d'attente")
 
     def on_queue(self, action):
         for row in sorted({i.row() for i in self.waiting.selectedIndexes()}):

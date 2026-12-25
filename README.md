@@ -28,8 +28,13 @@ conservées, les plus anciennes sont effacées automatiquement.
     python3 -m ipodsync restaurer sauvegardes/DATE
 
 ## Tests
-    python3 -m unittest tests.test_tools tests.test_library tests.test_artwork tests.test_downloads
+    python3 -m unittest tests.test_tools tests.test_library tests.test_artwork tests.test_downloads tests.test_collection
 
+
+## Albums, place libre et doublons
+Dans « Mon iPod », la vue « Albums » permet de cocher un album entier (double-clic : ses titres). La
+barre du haut indique la place libre ; un envoi trop gros est refusé avant le téléchargement. Dans
+les résultats YouTube, ✓ signale ce qui est déjà sur l'iPod.
 
 ## YouTube Music
 Onglet « YouTube Music » de l'application : morceaux, albums, artistes et playlists ; écoute avant

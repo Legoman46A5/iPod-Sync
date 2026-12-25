@@ -175,7 +175,8 @@ def add_files(dev, info, paths, log=print, cover=None, progress=lambda done, tot
         need = sum(t.size for t in tracks)
         free = (info.get("disque") or {}).get("AmountDataAvailable", 0)
         if need > free - 50_000_000:
-            raise IOError("espace insuffisant sur l'iPod")
+            raise IOError(f"espace insuffisant sur l'iPod : {need / 1e6:.0f} Mo à envoyer, "
+                          f"{free / 1e6:.0f} Mo libres")
 
         def change(lib, art):
             uploads = {}
