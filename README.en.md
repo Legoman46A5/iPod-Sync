@@ -31,6 +31,7 @@
 ## 🚀 Install
     sh scripts/installer.sh
     sh scripts/construire_app.sh     # builds dist/iPod Sync.app (standalone, no Homebrew needed to run)
+    sh scripts/construire_dmg.sh     # builds dist/iPod Sync.dmg, the installer
     .venv/bin/python -m ipodsync.gui # or run the interface without building
 
 The app keeps its backups in `~/Library/Application Support/iPodSync/`, the command line in
