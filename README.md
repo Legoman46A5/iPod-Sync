@@ -28,6 +28,13 @@
 > Conçu et essayé sur un iPod touch 2G (MC086NF, iOS 4.2.1). Ajout, lecture et pochettes sont
 > validés sur l'appareil : voir le [rapport de compatibilité](docs/COMPATIBILITE.md).
 
+## 🪟 Windows (essai)
+Version construite et contrôlée automatiquement, **pas encore essayée avec un iPod**.
+
+1. Installer « Appareils Apple » (Microsoft Store) ou iTunes, pour le pilote USB.
+2. Télécharger `iPod-Sync-Windows.zip` dans la [release « windows »](https://github.com/Legoman46A5/iPod-Sync/releases/tag/windows).
+3. Tout extraire, puis lancer `iPod Sync.exe`.
+
 ## 🗺️ Feuille de route
 
 **Fait**
@@ -39,6 +46,7 @@
 - [x] Installateur `.dmg`
 
 **Idées pour la suite** (sans date prévue)
+- [ ] Essayer la version Windows avec un iPod
 - [ ] Recréer sur l'iPod une playlist YouTube Music, avec son nom et son ordre
 - [ ] Trier la liste en cliquant sur les colonnes
 - [ ] Modifier la pochette ou le genre d'un album entier depuis la vue « Albums »

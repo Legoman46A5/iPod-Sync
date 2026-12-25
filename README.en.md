@@ -28,6 +28,13 @@
 > Built for and tried on an iPod touch 2G (MC086NF, iOS 4.2.1). Adding, playback and artwork are
 > confirmed on the device: see the [compatibility report](docs/COMPATIBILITE.md) (in French).
 
+## 🪟 Windows (experimental)
+Built and checked automatically, **not yet tried with an iPod**.
+
+1. Install “Apple Devices” (Microsoft Store) or iTunes, for the USB driver.
+2. Download `iPod-Sync-Windows.zip` from the [“windows” release](https://github.com/Legoman46A5/iPod-Sync/releases/tag/windows).
+3. Extract everything, then run `iPod Sync.exe`.
+
 ## 🗺️ Roadmap
 
 **Done**
@@ -39,6 +46,7 @@
 - [x] `.dmg` installer
 
 **Ideas for later** (no date planned)
+- [ ] Try the Windows version with an iPod
 - [ ] Recreate a YouTube Music playlist on the iPod, with its name and order
 - [ ] Sort the list by clicking the columns
 - [ ] Change the artwork or genre of a whole album from the album view
