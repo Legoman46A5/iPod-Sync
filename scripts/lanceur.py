@@ -35,6 +35,12 @@ if "--verifier-autonome" in sys.argv:  # outils embarqués et lecture de l'iPod,
         print("aucun iPod branché")
     raise SystemExit(0)
 
+if "--essai-usb" in sys.argv:  # Windows : essai de notre service à la place de celui d'Apple
+    from ipodsync import essai_usb
+
+    essai_usb.main()
+    raise SystemExit(0)
+
 from ipodsync.gui import main
 
 raise SystemExit(main())

@@ -33,6 +33,7 @@ Source: "..\dist\iPod Sync\*"; DestDir: "{app}"; Flags: recursesubdirs ignorever
 [Icons]
 Name: "{autoprograms}\iPod Sync"; Filename: "{app}\iPod Sync.exe"
 Name: "{autodesktop}\iPod Sync"; Filename: "{app}\iPod Sync.exe"; Tasks: desktopicon
+Name: "{autoprograms}\iPod Sync (essai USB)"; Filename: "{app}\iPod Sync.exe"; Parameters: "--essai-usb"
 
 [Run]
 Filename: "{app}\iPod Sync.exe"; Description: "{cm:LaunchProgram,iPod Sync}"; Flags: nowait postinstall skipifsilent

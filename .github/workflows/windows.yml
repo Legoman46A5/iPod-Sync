@@ -100,6 +100,13 @@ jobs:
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "le contrôle ne se termine pas" }
           if ($p.ExitCode -ne 0) { throw "l'application installée ne passe pas le contrôle" }
           Get-Item "dist\iPod-Sync-Windows-Setup.exe" | ForEach-Object { "Installateur : {0:N0} Mo" -f ($_.Length / 1MB) }
+      # Pour essayer une construction avant d'en faire une version.
+      - name: Installateur à télécharger
+        uses: actions/upload-artifact@v4
+        with:
+          name: installateur-windows
+          path: dist/iPod-Sync-Windows-Setup.exe
+          retention-days: 3
       - name: Publication dans la release de la version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
