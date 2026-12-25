@@ -32,7 +32,7 @@
 Built and checked automatically, **not yet tried with an iPod**.
 
 1. Install “Apple Devices” (Microsoft Store) or iTunes, for the USB driver.
-2. Download `iPod-Sync-Windows.zip` from the [“windows” release](https://github.com/Legoman46A5/iPod-Sync/releases/tag/windows).
+2. Download `iPod-Sync-Windows.zip` from the [latest release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
 3. Extract everything, then run `iPod Sync.exe`.
 
 ## 🗺️ Roadmap
@@ -51,6 +51,9 @@ Built and checked automatically, **not yet tried with an iPod**.
 - [ ] Sort the list by clicking the columns
 - [ ] Change the artwork or genre of a whole album from the album view
 - [ ] Try a library of several hundred songs
+
+## 📦 Download
+Mac installer and Windows version: [latest release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
 
 ## 🚀 Install
     sh scripts/installer.sh

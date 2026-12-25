@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ["v*"]
     paths: ["ipodsync/**", "scripts/**", "tests/**", ".github/workflows/windows.yml"]
 
 permissions:
@@ -59,15 +60,12 @@ jobs:
           $p = Start-Process "dist\iPod Sync\iPod Sync.exe" "--verifier-autonome" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "le contrôle ne se termine pas" }
           if ($p.ExitCode -ne 0) { throw "le contrôle a échoué (code $($p.ExitCode))" }
-      - name: Publication du .zip (release « windows » du dépôt)
+      - name: Publication du .zip dans la release de la version
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           Compress-Archive -Path "dist\iPod Sync" -DestinationPath iPod-Sync-Windows.zip
-          gh release view windows *> $null
-          if ($LASTEXITCODE -ne 0) {
-            gh release create windows --prerelease --title "Windows (essai)" --notes "Construite et contrôlée automatiquement. Pas encore essayée avec un iPod."
-          }
-          gh release upload windows iPod-Sync-Windows.zip --clobber
+          gh release upload "${{ github.ref_name }}" iPod-Sync-Windows.zip --clobber
           exit $LASTEXITCODE

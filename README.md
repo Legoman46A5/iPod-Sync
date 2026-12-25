@@ -32,7 +32,7 @@
 Version construite et contrôlée automatiquement, **pas encore essayée avec un iPod**.
 
 1. Installer « Appareils Apple » (Microsoft Store) ou iTunes, pour le pilote USB.
-2. Télécharger `iPod-Sync-Windows.zip` dans la [release « windows »](https://github.com/Legoman46A5/iPod-Sync/releases/tag/windows).
+2. Télécharger `iPod-Sync-Windows.zip` dans la [dernière release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
 3. Tout extraire, puis lancer `iPod Sync.exe`.
 
 ## 🗺️ Feuille de route
@@ -51,6 +51,9 @@ Version construite et contrôlée automatiquement, **pas encore essayée avec un
 - [ ] Trier la liste en cliquant sur les colonnes
 - [ ] Modifier la pochette ou le genre d'un album entier depuis la vue « Albums »
 - [ ] Essayer une bibliothèque de plusieurs centaines de morceaux
+
+## 📦 Téléchargement
+Installateur Mac et version Windows : [dernière release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
 
 ## 🚀 Installation et application
     sh scripts/installer.sh
