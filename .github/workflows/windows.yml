@@ -7,7 +7,7 @@ on:
     paths: ["ipodsync/**", "scripts/**", "tests/**", ".github/workflows/windows.yml"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   construire:
@@ -59,8 +59,15 @@ jobs:
           $p = Start-Process "dist\iPod Sync\iPod Sync.exe" "--verifier-autonome" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "le contrôle ne se termine pas" }
           if ($p.ExitCode -ne 0) { throw "le contrôle a échoué (code $($p.ExitCode))" }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: iPod-Sync-Windows
-          path: dist/iPod Sync
-          if-no-files-found: error
+      - name: Publication du .zip (release « windows » du dépôt)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path "dist\iPod Sync" -DestinationPath iPod-Sync-Windows.zip
+          gh release view windows *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create windows --prerelease --title "Windows (essai)" --notes "Construite et contrôlée automatiquement. Pas encore essayée avec un iPod."
+          }
+          gh release upload windows iPod-Sync-Windows.zip --clobber
+          exit $LASTEXITCODE
