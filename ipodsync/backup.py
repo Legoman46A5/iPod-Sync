@@ -41,7 +41,8 @@ def prune(dest_root, keep=KEEP):
     return len(done[keep:])
 
 
-def backup(afc, dest_root, info, log=print):
+def backup(afc, dest_root, info, log=print, full=True):
+    """full=False : sans l'inventaire des fichiers audio, trop long à parcourir avant chaque envoi."""
     old, old_copies, old_stats = _previous(dest_root)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     dest = pathlib.Path(dest_root) / stamp
@@ -49,7 +50,7 @@ def backup(afc, dest_root, info, log=print):
     files.mkdir(parents=True)
     manifest = {"date": stamp, "appareil": info, "inventaire": [], "copies": {}}
 
-    for top in INVENTORY_DIRS:
+    for top in INVENTORY_DIRS if full else METADATA_DIRS:
         if not afc.exists(top):
             continue
         for path, st in afc.walk(top):

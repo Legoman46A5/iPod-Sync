@@ -12,6 +12,9 @@ import unicodedata
 from .media import MediaError, tool
 
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
+# Modes d'accès de yt-dlp, dans l'ordre : « visionos » sert le même AAC sans l'attente de 6 s
+# que YouTube impose au mode habituel, gardé en secours.
+CLIENTS = (["visionos"], ["default"])
 
 
 class YouTubeError(MediaError):
@@ -259,12 +262,15 @@ def download(song, workdir, log=print, progress=lambda done, total: None):
     if deno:
         options["js_runtimes"] = {"deno": {"path": deno}}
     log(f"Téléchargement : {song['artiste']} — {song['titre']}")
-    try:
-        with YoutubeDL(options) as ydl:
-            info = ydl.extract_info(f"https://music.youtube.com/watch?v={song['id']}")
-            source = pathlib.Path(ydl.prepare_filename(info))
-    except DownloadError as e:
-        raise YouTubeError(f"téléchargement impossible : {e}") from e
+    for clients in CLIENTS:
+        try:
+            with YoutubeDL({**options, "extractor_args": {"youtube": {"player_client": clients}}}) as ydl:
+                info = ydl.extract_info(f"https://music.youtube.com/watch?v={song['id']}")
+                source = pathlib.Path(ydl.prepare_filename(info))
+            break
+        except DownloadError as e:
+            if clients == CLIENTS[-1]:
+                raise YouTubeError(f"téléchargement impossible : {e}") from e
 
     cover = None
     url = cover_url(song.get("vignettes"), 600)

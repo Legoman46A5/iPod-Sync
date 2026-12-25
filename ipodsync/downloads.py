@@ -27,7 +27,7 @@ class Job:
 
 
 class Queue:
-    def __init__(self, download, workers=3):
+    def __init__(self, download, workers=6):
         """download(song, dossier, log, progress) -> chemin du fichier prêt."""
         self.download, self.jobs, self.lock = download, [], threading.Lock()
         self.root = pathlib.Path(tempfile.mkdtemp(prefix="ipodsync-"))

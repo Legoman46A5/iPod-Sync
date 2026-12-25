@@ -106,7 +106,7 @@ def transaction(dev, info, change, log=print, progress=lambda done, total: None,
             for suffix in ("-wal", "-journal"):
                 if afc.exists(f"{ITLP}/{name}{suffix}"):
                     raise IOError(f"{name}{suffix} présent : fermez Musique et redémarrez l'iPod")
-        saved = backup.backup(afc, BACKUPS, info, log=lambda *_: None)
+        saved = backup.backup(afc, BACKUPS, info, log=lambda *_: None, full=False)
         log(f"Sauvegarde : {saved}")
         work = pathlib.Path(tmp)
         for name in DB_FILES:

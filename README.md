@@ -38,7 +38,7 @@ les résultats YouTube, ✓ signale ce qui est déjà sur l'iPod.
 
 ## YouTube Music
 Onglet « YouTube Music » de l'application : morceaux, albums, artistes et playlists ; écoute avant
-envoi ; file d'attente (3 téléchargements en parallèle, envoi par lots de 10 au plus). Ou :
+envoi ; file d'attente (6 téléchargements en parallèle, envoi par lots de 10 au plus). Ou :
 
     .venv/bin/python -m ipodsync chercher "artiste titre"
     .venv/bin/python -m ipodsync youtube "artiste titre"    # envoie le premier résultat
