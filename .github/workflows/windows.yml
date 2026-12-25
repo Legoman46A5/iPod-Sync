@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+# Un nouveau push annule la construction encore en cours sur la même branche.
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   construire:
     runs-on: windows-latest
@@ -31,9 +36,24 @@ jobs:
       - name: Dépendances
         run: |
           python -m pip install "PySide6-Essentials>=6.7" "pyinstaller>=6.10" pillow ytmusicapi "yt-dlp[default]"
+      # La compilation de ffmpeg est l'étape la plus longue : elle n'est refaite
+      # que si son script change.
+      - name: ffmpeg réduit (cache)
+        id: ffmpeg
+        uses: actions/cache/restore@v4
+        with:
+          path: vendor
+          key: ffmpeg-windows-${{ hashFiles('scripts/construire_ffmpeg.sh') }}
       - name: ffmpeg réduit
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
         shell: msys2 {0}
         run: sh scripts/construire_ffmpeg.sh
+      - name: Mise en cache de ffmpeg
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: vendor
+          key: ffmpeg-windows-${{ hashFiles('scripts/construire_ffmpeg.sh') }}
       - name: Tests
         shell: pwsh
         run: |
