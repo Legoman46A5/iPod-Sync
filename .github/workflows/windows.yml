@@ -100,13 +100,21 @@ jobs:
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "le contrôle ne se termine pas" }
           if ($p.ExitCode -ne 0) { throw "l'application installée ne passe pas le contrôle" }
           Get-Item "dist\iPod-Sync-Windows-Setup.exe" | ForEach-Object { "Installateur : {0:N0} Mo" -f ($_.Length / 1MB) }
-      # Pour essayer une construction avant d'en faire une version.
-      - name: Installateur à télécharger
-        uses: actions/upload-artifact@v4
-        with:
-          name: installateur-windows
-          path: dist/iPod-Sync-Windows-Setup.exe
-          retention-days: 3
+      # Lancement à la main : l'installateur à essayer va dans la préversion « essai-usb ».
+      # (Les fichiers d'une release ne comptent pas dans le quota de stockage d'Actions.)
+      - name: Préversion d'essai
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view essai-usb *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create essai-usb --prerelease --latest=false --target $env:GITHUB_SHA --title "Essai USB" --notes "Construction à essayer, pas une version."
+            if ($LASTEXITCODE -ne 0) { throw "préversion non créée" }
+          }
+          gh release upload essai-usb dist\iPod-Sync-Windows-Setup.exe --clobber
+          exit $LASTEXITCODE
       - name: Publication dans la release de la version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
