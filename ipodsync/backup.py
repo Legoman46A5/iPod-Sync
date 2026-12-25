@@ -46,10 +46,19 @@ def prune(dest_root, keep=KEEP):
 def backup(afc, dest_root, info, log=print, full=True):
     """full=False : sans l'inventaire des fichiers audio, trop long à parcourir avant chaque envoi."""
     old, old_copies, old_stats = _previous(dest_root)
-    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    dest = pathlib.Path(dest_root) / stamp
+    pathlib.Path(dest_root).mkdir(parents=True, exist_ok=True)
+    while True:
+        # L'horloge de Windows avance par paliers : deux sauvegardes rapprochées
+        # peuvent recevoir le même horodatage, on attend alors le suivant.
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        dest = pathlib.Path(dest_root) / stamp
+        try:
+            dest.mkdir()
+            break
+        except FileExistsError:
+            pass
     files = dest / "fichiers"
-    files.mkdir(parents=True)
+    files.mkdir()
     manifest = {"date": stamp, "appareil": info, "inventaire": [], "copies": {}}
 
     for top in INVENTORY_DIRS if full else METADATA_DIRS:
