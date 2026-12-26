@@ -8,6 +8,7 @@ import struct
 import subprocess
 
 from .media import tool
+from .plateforme import NO_WINDOW
 from .i18n import tr
 
 # FormatId : (côté, ordre récursif « PixelOrder 1 », marge annoncée, non appliquée)
@@ -30,9 +31,12 @@ def _decode(image_path, side):
     vf = f"scale={side}:{side}:force_original_aspect_ratio=increase:flags=lanczos,crop={side}:{side}"
     run = subprocess.run(
         [tool("ffmpeg"), "-v", "error", "-i", str(image_path), "-map", "0:v:0", "-frames:v", "1",
-         "-vf", vf, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True)
+         "-vf", vf, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True, **NO_WINDOW)
     if run.returncode or len(run.stdout) != side * side * 3:
-        raise ArtworkError(tr("image illisible : {path}").format(path=image_path))
+        # La raison donnée par ffmpeg : sans elle, l'échec est indéchiffrable.
+        reason = run.stderr.decode(errors="replace").strip()[-400:]
+        raise ArtworkError(tr("image illisible : {path}").format(path=image_path)
+                           + f"\n(code {run.returncode}, {len(run.stdout)} octets) {reason}")
     return run.stdout
 
 
