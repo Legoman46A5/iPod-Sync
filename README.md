@@ -28,11 +28,11 @@
 > Conçu et essayé sur un iPod touch 2G (MC086NF, iOS 4.2.1). Ajout, lecture et pochettes sont
 > validés sur l'appareil : voir le [rapport de compatibilité](docs/COMPATIBILITE.md).
 
-## 🪟 Windows (essai)
-Version construite et contrôlée automatiquement, **pas encore essayée avec un iPod**.
+## 🪟 Windows
+Version construite et contrôlée automatiquement, et essayée avec un iPod.
 
 1. Installer « Appareils Apple » (Microsoft Store) ou iTunes, pour le pilote USB.
-   Sans iTunes (nouveau, essayé sur un iPod touch 2G en lecture seule) : branchez l’iPod puis cochez « Utiliser iPod Sync sans iTunes » dans l’installateur ; le pilote USB d’Apple reste nécessaire.
+   Sans iTunes (iPod touch 2G seulement ; dans les versions après la 0.2.0) : branchez l’iPod puis cochez « Utiliser iPod Sync sans iTunes » dans l’installateur ; le pilote USB d’Apple reste nécessaire.
 2. Télécharger `iPod-Sync-Windows-Setup.exe` dans la [dernière release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
 3. Le lancer et suivre l'installation (sans mot de passe administrateur).
 
@@ -45,9 +45,9 @@ Version construite et contrôlée automatiquement, **pas encore essayée avec un
 - [x] Vue par albums, place libre et repérage des doublons
 - [x] Application en français et en anglais
 - [x] Installateur `.dmg`
+- [x] Version Windows, essayée avec un iPod
 
 **Idées pour la suite** (sans date prévue)
-- [ ] Essayer la version Windows avec un iPod
 - [ ] Recréer sur l'iPod une playlist YouTube Music, avec son nom et son ordre
 - [ ] Trier la liste en cliquant sur les colonnes
 - [ ] Modifier la pochette ou le genre d'un album entier depuis la vue « Albums »
@@ -104,3 +104,6 @@ Seule fonction qui utilise Internet (aucun compte). Télécharger depuis YouTube
 conditions d'utilisation : ne copiez que ce que vous avez le droit de copier.
 Si les téléchargements cessent de fonctionner (YouTube change souvent), mettez à jour puis
 reconstruisez : `sh scripts/installer.sh && uv pip install --python .venv/bin/python -U "yt-dlp[default]" ytmusicapi && sh scripts/construire_app.sh`.
+
+## ⚖️ Licence
+[GPL-3.0](LICENSE).

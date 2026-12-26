@@ -28,11 +28,11 @@
 > Built for and tried on an iPod touch 2G (MC086NF, iOS 4.2.1). Adding, playback and artwork are
 > confirmed on the device: see the [compatibility report](docs/COMPATIBILITE.md) (in French).
 
-## 🪟 Windows (experimental)
-Built and checked automatically, **not yet tried with an iPod**.
+## 🪟 Windows
+Built and checked automatically, and tried with an iPod.
 
 1. Install “Apple Devices” (Microsoft Store) or iTunes, for the USB driver.
-   Without iTunes (new, tested read-only on an iPod touch 2G): plug in the iPod and tick “Use iPod Sync without iTunes” in the installer; Apple’s USB driver is still required.
+   Without iTunes (iPod touch 2G only; in releases after 0.2.0): plug in the iPod and tick “Use iPod Sync without iTunes” in the installer; Apple’s USB driver is still required.
 2. Download `iPod-Sync-Windows-Setup.exe` from the [latest release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
 3. Run it and follow the installer (no administrator password needed).
 
@@ -45,9 +45,9 @@ Built and checked automatically, **not yet tried with an iPod**.
 - [x] Album view, free space and duplicate detection
 - [x] App in French and English
 - [x] `.dmg` installer
+- [x] Windows version, tried with an iPod
 
 **Ideas for later** (no date planned)
-- [ ] Try the Windows version with an iPod
 - [ ] Recreate a YouTube Music playlist on the iPod, with its name and order
 - [ ] Sort the list by clicking the columns
 - [ ] Change the artwork or genre of a whole album from the album view
@@ -81,3 +81,6 @@ The app is in French when the Mac is set to French, and in English otherwise.
 ## 🔎 YouTube Music
 The only feature that uses the Internet (no account needed). Downloading from YouTube is against its
 terms of service: only copy what you have the right to copy.
+
+## ⚖️ License
+[GPL-3.0](LICENSE).
