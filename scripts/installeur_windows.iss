@@ -44,7 +44,10 @@ Source: "pilote_windows.ps1"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\iPod Sync"; Filename: "{app}\iPod Sync.exe"
 Name: "{autodesktop}\iPod Sync"; Filename: "{app}\iPod Sync.exe"; Tasks: desktopicon
-Name: "{autoprograms}\iPod Sync (essai USB)"; Filename: "{app}\iPod Sync.exe"; Parameters: "--essai-usb"
+
+[InstallDelete]
+; Raccourci d'essai des premières constructions.
+Type: files; Name: "{autoprograms}\iPod Sync (essai USB).lnk"
 
 [Run]
 Filename: "{app}\iPod Sync.exe"; Description: "{cm:LaunchProgram,iPod Sync}"; Flags: nowait postinstall skipifsilent
