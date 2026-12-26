@@ -1,6 +1,6 @@
 """Catalogue YouTube Music : recherche (ytmusicapi) et téléchargement (yt-dlp).
 
-Seule partie de l'application qui utilise Internet ; aucun compte.
+Utilise Internet, sans aucun compte.
 """
 import concurrent.futures
 import pathlib

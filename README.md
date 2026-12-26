@@ -100,7 +100,7 @@ envoi ; file d'attente (6 téléchargements en parallèle, envoi par lots de 10 
     .venv/bin/python -m ipodsync chercher "artiste titre"
     .venv/bin/python -m ipodsync youtube "artiste titre"    # envoie le premier résultat
 
-Seule fonction qui utilise Internet (aucun compte). Télécharger depuis YouTube est contraire à ses
+Elle utilise Internet (aucun compte). Au démarrage, l'application demande aussi à GitHub s'il existe une version plus récente et propose de la télécharger. Télécharger depuis YouTube est contraire à ses
 conditions d'utilisation : ne copiez que ce que vous avez le droit de copier.
 Si les téléchargements cessent de fonctionner (YouTube change souvent), mettez à jour puis
 reconstruisez : `sh scripts/installer.sh && uv pip install --python .venv/bin/python -U "yt-dlp[default]" ytmusicapi && sh scripts/construire_app.sh`.

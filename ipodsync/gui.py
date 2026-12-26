@@ -1,16 +1,17 @@
 """Interface graphique (PySide6). Toute la logique reste dans le moteur (sync.py)."""
 import sys
+import threading
 import traceback
 
-from PySide6.QtCore import QLibraryInfo, QSize, Qt, QThread, QTimer, QTranslator, Signal
-from PySide6.QtGui import QIcon, QImage, QPixmap
+from PySide6.QtCore import QLibraryInfo, QSize, Qt, QThread, QTimer, QTranslator, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QIcon, QImage, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
     QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
     QPlainTextEdit, QProgressBar, QPushButton, QTableWidget, QTableWidgetItem, QTabWidget,
     QVBoxLayout, QWidget)
 
-from . import collection, device, sync
+from . import collection, device, maj, sync
 from .artwork import stride_pixels
 from .cli import collect_info
 from .gui_youtube import YouTubePage
@@ -54,6 +55,8 @@ def thumbnail(data):
 
 
 class Window(QMainWindow):
+    update_found = Signal(str)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("iPod Sync")
@@ -62,6 +65,11 @@ class Window(QMainWindow):
         self.worker, self.connected, self.data = None, False, None
         self.checked = set()  # pid cochés, conservés quand la recherche filtre la liste
         self.rows = []  # pid représentés par chaque ligne (un morceau ou un album)
+
+        self.update_button = QPushButton()  # affiché seulement si une version plus récente existe
+        self.update_button.hide()
+        self.update_button.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(maj.PAGE)))
+        self.update_found.connect(self.show_update)
 
         self.status = QLabel(tr("Recherche de l'iPod…"))
         self.storage = QProgressBar()
@@ -137,7 +145,7 @@ class Window(QMainWindow):
         self.tabs.addTab(self.youtube, "YouTube Music")
 
         layout = QVBoxLayout()
-        for widget in (self.status, self.summary, self.storage, self.tabs):
+        for widget in (self.update_button, self.status, self.summary, self.storage, self.tabs):
             layout.addWidget(widget)
         self.tabs.currentChanged.connect(lambda tab: drop.setVisible(tab == 0))
         for widget in (drop, self.progress, QLabel(tr("Journal de diagnostic")), self.journal):
@@ -154,6 +162,19 @@ class Window(QMainWindow):
         self.pump.start()
         self.set_enabled(False)
         QTimer.singleShot(0, self.poll)
+
+    def check_update(self):
+        def job():
+            version = maj.check()
+            if version:
+                self.update_found.emit(version)
+
+        threading.Thread(target=job, daemon=True).start()
+
+    def show_update(self, version):
+        self.update_button.setText(
+            tr("Version {version} disponible — Télécharger").format(version=version))
+        self.update_button.show()
 
     # --- tâches -----------------------------------------------------------
     def busy(self):
@@ -484,6 +505,7 @@ def main():
         app.installTranslator(translator)
     window = Window()
     window.show()
+    window.check_update()
     return app.exec()
 
 

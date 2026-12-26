@@ -25,6 +25,8 @@ LANG = _language()
 
 # texte français (la clé) -> anglais
 EN = {
+    "Version {version} disponible — Télécharger":
+        "Version {version} available — Download",
     "Sélectionnez un morceau à écouter.":
         "Select a song to listen to.",
     "Écoute impossible : {error}":

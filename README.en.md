@@ -79,7 +79,7 @@ The commands and their output are in French.
 The app is in French when the Mac is set to French, and in English otherwise.
 
 ## 🔎 YouTube Music
-The only feature that uses the Internet (no account needed). Downloading from YouTube is against its
+It uses the Internet (no account needed). At startup the app also asks GitHub whether a newer version exists and offers to download it. Downloading from YouTube is against its
 terms of service: only copy what you have the right to copy.
 
 ## ⚖️ License
