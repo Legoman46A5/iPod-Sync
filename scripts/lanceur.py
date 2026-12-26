@@ -1,6 +1,10 @@
 import sys
 import tempfile
 
+from ipodsync import plateforme
+
+plateforme.masquer_consoles()
+
 if "--verifier-youtube" in sys.argv:  # contrôle de l'application construite, sans iPod
     from ipodsync import media, youtube
 

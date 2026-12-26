@@ -121,5 +121,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Étiquette sans release : on la crée en préversion, sans toucher à la « dernière ».
+          gh release view "${{ github.ref_name }}" *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create "${{ github.ref_name }}" --verify-tag --prerelease --latest=false --title "${{ github.ref_name }}" --notes "Préversion Windows à essayer."
+            if ($LASTEXITCODE -ne 0) { throw "préversion non créée" }
+          }
           gh release upload "${{ github.ref_name }}" dist\iPod-Sync-Windows-Setup.exe --clobber
           exit $LASTEXITCODE

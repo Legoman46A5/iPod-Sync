@@ -10,6 +10,22 @@ WINDOWS = sys.platform == "win32"
 NO_WINDOW = {"creationflags": subprocess.CREATE_NO_WINDOW} if WINDOWS else {}
 
 
+def masquer_consoles():
+    """Aucune console pour les programmes lancés, y compris par yt-dlp.
+
+    Pour l'application construite, qui n'a pas de console à leur prêter.
+    """
+    if not WINDOWS:
+        return
+    start = subprocess.Popen.__init__
+
+    def quiet(self, *args, **kwargs):
+        kwargs["creationflags"] = kwargs.get("creationflags", 0) | subprocess.CREATE_NO_WINDOW
+        start(self, *args, **kwargs)
+
+    subprocess.Popen.__init__ = quiet
+
+
 def data_dir():
     """Dossier des données de l'application construite."""
     if WINDOWS:
