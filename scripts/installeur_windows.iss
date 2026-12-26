@@ -26,9 +26,20 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
+; Coché : demande l'administrateur une fois pour retirer le filtre d'Apple de l'iPod.
+Name: "sansitunes"; Description: "{cm:SansITunes}"; Flags: unchecked
+
+[CustomMessages]
+fr.SansITunes=Utiliser iPod Sync sans iTunes (droits administrateur ; iTunes ne verra plus cet iPod). Branchez l'iPod avant de continuer.
+en.SansITunes=Use iPod Sync without iTunes (administrator rights; iTunes will no longer see this iPod). Plug in the iPod first.
+fr.PiloteEchec=Le réglage du pilote a échoué. Branchez l'iPod puis relancez l'installateur.
+en.PiloteEchec=The driver setting failed. Plug in the iPod, then run the installer again.
+fr.RemiseEchec=Le filtre d'Apple n'a pas été remis. Réinstallez « Appareils Apple » ou iTunes pour le rétablir.
+en.RemiseEchec=The Apple filter was not restored. Reinstall Apple Devices or iTunes to restore it.
 
 [Files]
 Source: "..\dist\iPod Sync\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "pilote_windows.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\iPod Sync"; Filename: "{app}\iPod Sync.exe"
@@ -37,3 +48,36 @@ Name: "{autoprograms}\iPod Sync (essai USB)"; Filename: "{app}\iPod Sync.exe"; P
 
 [Run]
 Filename: "{app}\iPod Sync.exe"; Description: "{cm:LaunchProgram,iPod Sync}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function Pilote(Action: String): Boolean;
+var
+  Code: Integer;
+begin
+  Result := ShellExec('runas', ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\pilote_windows.ps1') + '" ' + Action,
+    '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
+// Le fichier témoin dit à la désinstallation qu'il faut remettre le filtre.
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('sansitunes') then
+  begin
+    if Pilote('-Retirer') then
+      SaveStringToFile(ExpandConstant('{app}\pilote.actif'), '', False)
+    else
+      SuppressibleMsgBox(CustomMessage('PiloteEchec'), mbError, MB_OK, IDOK);
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if (CurUninstallStep = usUninstall) and FileExists(ExpandConstant('{app}\pilote.actif')) then
+  begin
+    if Pilote('-Remettre') then
+      DeleteFile(ExpandConstant('{app}\pilote.actif'))
+    else
+      SuppressibleMsgBox(CustomMessage('RemiseEchec'), mbError, MB_OK, IDOK);
+  end;
+end;

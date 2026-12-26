@@ -6,14 +6,13 @@ import os
 import platform
 import traceback
 
-from . import device, plateforme, usbmux, winusb
+from . import device, pilote, plateforme, winusb
 
 CONSEIL = """
-Si l'ouverture est refusée, le service d'Apple tient encore l'iPod. Fermez iTunes et
-Appareils Apple, puis dans PowerShell ouvert en administrateur :
-    Stop-Service "Apple Mobile Device Service"
-    Stop-Process -Name AppleMobileDeviceProcess -ErrorAction SilentlyContinue
-Pour revenir à iTunes ensuite : Start-Service "Apple Mobile Device Service", ou redémarrer le PC.
+Si l'iPod n'a pas pu être ouvert directement :
+- « erreur Windows 50 » : le filtre d'Apple est en place. Relancez l'installateur et cochez
+  « Utiliser iPod Sync sans iTunes », l'iPod ayant déjà été branché au moins une fois ;
+- « accès refusé » : fermez iTunes et Appareils Apple.
 """
 
 
@@ -24,31 +23,18 @@ def _trial(log):
     if not found:
         log("Branchez l'iPod et vérifiez qu'il est déverrouillé.")
         return
-    path, serial, product_id = found[0]
-    log(f"code produit {product_id:04x}, numéro de série de {len(serial)} caractères")
-    transport = winusb.Transport(path)
-    log(f"interface ouverte : {transport.description}")
-    mux = usbmux.MuxDevice(transport, serial, product_id, log=log)
-    mux.start()
-    server = usbmux.Server([mux], plateforme.data_dir() / "appairage", log=log)
-    previous = os.environ.get("USBMUXD_SOCKET_ADDRESS")
-    os.environ["USBMUXD_SOCKET_ADDRESS"] = server.address
-    try:
-        with device.Device() as dev:
-            log(f"connecté : iOS {dev.get_value(key='ProductVersion')}")
-            afc = dev.afc()
-            try:
-                log(f"dossiers de l'iPod : {', '.join(sorted(afc.listdir('/')))}")
-            finally:
-                afc.close()
-        log("RÉUSSI")
-    finally:
-        if previous is None:
-            del os.environ["USBMUXD_SOCKET_ADDRESS"]
-        else:
-            os.environ["USBMUXD_SOCKET_ADDRESS"] = previous
-        server.close()
-        mux.close()
+    log(f"code produit {found[0][2]:04x}, numéro de série de {len(found[0][1])} caractères")
+    if not pilote.actualiser(log):
+        log("ÉCHEC" + CONSEIL)
+        return
+    with device.Device() as dev:
+        log(f"connecté : iOS {dev.get_value(key='ProductVersion')}")
+        afc = dev.afc()
+        try:
+            log(f"dossiers de l'iPod : {', '.join(sorted(afc.listdir('/')))}")
+        finally:
+            afc.close()
+    log("RÉUSSI")
 
 
 def main():
@@ -63,7 +49,7 @@ def main():
         try:
             _trial(log)
         except Exception:
-            log("ÉCHEC\n" + traceback.format_exc() + CONSEIL)
+            log("ÉCHEC\n" + traceback.format_exc())
     if plateforme.WINDOWS:
         os.startfile(report)
     return report

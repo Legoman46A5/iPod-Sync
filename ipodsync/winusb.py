@@ -10,8 +10,8 @@ OPEN_EXISTING = 3
 FILE_FLAG_OVERLAPPED = 0x40000000  # exigé par WinUSB, même pour des appels bloquants
 SHORT_PACKET_TERMINATE = 1
 BULK = 2
-# Interface « mux » de l'iPod, telle que la liste le pilote d'Apple.
-MUX_INTERFACE = re.compile(r"USB\\VID_05AC&PID_([0-9A-F]{4})&MI_[0-9A-F]{2}\\.*", re.I)
+# Interface « mux » de l'iPod touch 2G (1293) ; les autres appareils Apple restent à Apple.
+MUX_INTERFACE = re.compile(r"USB\\VID_05AC&PID_(1293)&MI_[0-9A-F]{2}\\.*", re.I)
 
 
 class PipeInfo(C.Structure):

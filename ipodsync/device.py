@@ -54,6 +54,10 @@ _libs = None
 def _lib():
     global _libs
     if _libs is None:
+        if sys.platform == "win32":
+            from . import pilote
+
+            pilote.autoriser_ancien_tls()
         imd, pl = _load("imobiledevice-1.0"), _load("plist-2.0")
         P, PP, S = C.c_void_p, C.POINTER(C.c_void_p), C.c_char_p
         LIST = C.POINTER(C.POINTER(C.c_char_p))
@@ -102,8 +106,16 @@ def _strings(arr):
     return out
 
 
+def _suivre_ipod():
+    if sys.platform == "win32":
+        from . import pilote
+
+        pilote.actualiser()
+
+
 def list_udids():
     imd, _ = _lib()
+    _suivre_ipod()
     arr, n = C.POINTER(C.c_char_p)(), C.c_int()
     if imd.idevice_get_device_list(C.byref(arr), C.byref(n)) != 0:
         return []
@@ -115,6 +127,7 @@ def list_udids():
 class Device:
     def __init__(self, udid=None):
         imd, _ = _lib()
+        _suivre_ipod()
         self._dev, self._lock = C.c_void_p(), C.c_void_p()
         if imd.idevice_new(C.byref(self._dev), udid.encode() if udid else None):
             raise DeviceError(tr("aucun appareil iOS détecté en USB"))

@@ -32,6 +32,7 @@
 Built and checked automatically, **not yet tried with an iPod**.
 
 1. Install “Apple Devices” (Microsoft Store) or iTunes, for the USB driver.
+   Without iTunes (new, tested read-only on an iPod touch 2G): plug in the iPod and tick “Use iPod Sync without iTunes” in the installer; Apple’s USB driver is still required.
 2. Download `iPod-Sync-Windows-Setup.exe` from the [latest release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
 3. Run it and follow the installer (no administrator password needed).
 

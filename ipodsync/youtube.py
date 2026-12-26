@@ -9,13 +9,23 @@ import subprocess
 import unicodedata
 
 from .media import MediaError, find_tool, tool
-from .plateforme import NO_WINDOW, safe_name
+from .plateforme import NO_WINDOW, WINDOWS, safe_name
 from .i18n import LANG, tr
 
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 # Modes d'accès de yt-dlp, dans l'ordre : « visionos » sert le même AAC sans l'attente de 6 s
 # que YouTube impose au mode habituel, gardé en secours.
 CLIENTS = (["visionos"], ["default"])
+
+# Les antivirus qui analysent HTTPS signent avec leur propre certificat : seul le magasin
+# de Windows le connaît. À faire avant d'importer requests (ytmusicapi) ou yt-dlp.
+if WINDOWS:
+    try:
+        import truststore
+    except ImportError:
+        pass
+    else:
+        truststore.inject_into_ssl()
 
 
 class YouTubeError(MediaError):

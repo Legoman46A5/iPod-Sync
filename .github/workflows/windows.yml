@@ -35,7 +35,7 @@ jobs:
             mingw-w64-ucrt-x86_64-zlib make diffutils curl tar xz
       - name: Dépendances
         run: |
-          python -m pip install "PySide6-Essentials>=6.7" "pyinstaller>=6.10" pillow ytmusicapi "yt-dlp[default]"
+          python -m pip install "PySide6-Essentials>=6.7" "pyinstaller>=6.10" pillow ytmusicapi "yt-dlp[default]" truststore
       # La compilation de ffmpeg est l'étape la plus longue : elle n'est refaite
       # que si son script change.
       - name: ffmpeg réduit (cache)
