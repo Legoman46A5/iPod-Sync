@@ -25,6 +25,10 @@ LANG = _language()
 
 # texte français (la clé) -> anglais
 EN = {
+    "Date de sortie (JJ/MM/AAAA)":
+        "Release date (DD/MM/YYYY)",
+    "La date s'écrit JJ/MM/AAAA.":
+        "Write the date as DD/MM/YYYY.",
     "Version {version} disponible — Télécharger":
         "Version {version} available — Download",
     "Sélectionnez un morceau à écouter.":

@@ -3,7 +3,7 @@ import sys
 import threading
 import traceback
 
-from PySide6.QtCore import QLibraryInfo, QSize, Qt, QThread, QTimer, QTranslator, QUrl, Signal
+from PySide6.QtCore import QDate, QLibraryInfo, QSize, Qt, QThread, QTimer, QTranslator, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon, QImage, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QProgressBar, QPushButton, QTableWidget, QTableWidgetItem, QTabWidget,
     QVBoxLayout, QWidget)
 
-from . import collection, device, maj, sync
+from . import __version__, collection, device, maj, sync
 from .artwork import stride_pixels
 from .cli import collect_info
 from .gui_youtube import YouTubePage
@@ -20,7 +20,8 @@ from .i18n import LANG, tr
 AUDIO = (".mp3", ".m4a", ".aac", ".wav", ".aif", ".aiff", ".flac", ".ogg", ".opus")
 FIELDS = ((tr("Titre"), "title"), (tr("Artiste"), "artist"), (tr("Album"), "album"),
           (tr("Artiste de l'album"), "album_artist"), (tr("Genre"), "genre"),
-          (tr("Année"), "year"), (tr("N° de piste"), "track_number"))
+          (tr("Année"), "year"), (tr("Date de sortie (JJ/MM/AAAA)"), "released"),
+          (tr("N° de piste"), "track_number"))
 
 
 class Worker(QThread):
@@ -59,7 +60,7 @@ class Window(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("iPod Sync")
+        self.setWindowTitle(f"iPod Sync {__version__}")
         self.resize(960, 800)
         self.setAcceptDrops(True)
         self.worker, self.connected, self.data = None, False, None
@@ -446,7 +447,14 @@ class Window(QMainWindow):
             text = edit.text().strip()
             if not text:
                 continue
-            if field in ("year", "track_number"):
+            if field == "released":
+                day = QDate.fromString(text, "dd/MM/yyyy")
+                if not day.isValid():
+                    QMessageBox.warning(self, "iPod Sync", tr("La date s'écrit JJ/MM/AAAA."))
+                    return
+                changes["released"] = day.toString("yyyy-MM-dd")
+                changes.setdefault("year", day.year())
+            elif field in ("year", "track_number"):
                 if not text.isdigit():
                     QMessageBox.warning(self, "iPod Sync", tr("L'année et la piste sont des nombres."))
                     return

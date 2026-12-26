@@ -1,7 +1,9 @@
 """Lecture des métadonnées audio (ffprobe)."""
 import dataclasses
+import datetime
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -54,6 +56,16 @@ class Track:
     extension: str
     audio_format: int
     has_cover: bool = False
+    released: str = ""  # date de sortie complète, AAAA-MM-JJ
+
+
+def full_date(text):
+    """AAAA-MM-JJ si le texte donne une date entière (et pas seulement l'année), sinon ""."""
+    match = re.match(r"(\d{4})-?(\d\d)-?(\d\d)", str(text or ""))
+    try:
+        return datetime.date(*map(int, match.groups())).isoformat() if match else ""
+    except ValueError:
+        return ""
 
 
 def _pair(text):
@@ -134,4 +146,4 @@ def probe(path):
         disc_number=disc, disc_count=discs, compilation=int(get("compilation") == "1"),
         duration_ms=round(float(data["format"]["duration"]) * 1000),
         size=path.stat().st_size, extension=ext, audio_format=fmt,
-        has_cover=any(s.get("codec_type") == "video" for s in data["streams"]))
+        has_cover=any(s.get("codec_type") == "video" for s in data["streams"]), released=full_date(get("date")))

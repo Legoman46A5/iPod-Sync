@@ -8,7 +8,7 @@ import re
 import subprocess
 import unicodedata
 
-from .media import MediaError, find_tool, tool
+from .media import MediaError, find_tool, full_date, tool
 from .plateforme import NO_WINDOW, WINDOWS, safe_name
 from .i18n import LANG, tr
 
@@ -298,6 +298,11 @@ def download(song, workdir, log=print, progress=lambda done, total: None):
     folder = workdir / song["id"]
     folder.mkdir(exist_ok=True)
     out = folder / f"{name}.m4a"
+    details = dict(_album_details(song))
+    # Le jour exact vient de la vidéo ; on l'écarte s'il contredit l'année de l'album (réédition).
+    day = full_date(info.get("release_date"))
+    if day and day.startswith(details.get("date") or day[:4]):
+        details["date"] = day
     tag(source, cover, {"title": song["titre"], "artist": song["artiste"],
-                        "album": song["album"], **_album_details(song)}, out)
+                        "album": song["album"], **details}, out)
     return out

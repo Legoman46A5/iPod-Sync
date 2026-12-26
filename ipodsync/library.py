@@ -1,5 +1,6 @@
 """Moteur : modification d'une copie locale des bases « iTunes Library.itlp »."""
 import dataclasses
+import datetime
 import hashlib
 import pathlib
 import random
@@ -15,6 +16,19 @@ from .i18n import tr
 CF_EPOCH = 978307200  # 2001-01-01, origine des dates des bases SQLite de l'iPod
 DB_FILES = ("Library.itdb", "Locations.itdb", "Dynamic.itdb", "Locations.itdb.cbk")
 MUSIC_BASE = "iTunes_Control/Music"
+
+
+def _released_stamp(day):
+    """Date de l'iPod pour un jour AAAA-MM-JJ, à midi pour qu'aucun fuseau ne le décale."""
+    moment = datetime.datetime.fromisoformat(f"{day}T12:00:00+00:00")
+    return int(moment.timestamp()) - CF_EPOCH
+
+
+def _released_day(stamp):
+    if not stamp:
+        return ""
+    moment = datetime.datetime(2001, 1, 1) + datetime.timedelta(seconds=stamp)
+    return moment.date().isoformat()
 
 
 class LibraryError(Exception):
@@ -154,6 +168,11 @@ class Library:
                      duration=0, gapless_heuristic_info=0, gapless_encoding_delay=0,
                      gapless_encoding_drain=0, gapless_last_frame_resynch=0,
                      volume_normalization_energy=0)
+        if t.released:
+            # La ligne existe déjà pour un achat iTunes : seule la date change.
+            self.db.execute("insert or ignore into store_info (item_pid) values (?)", (pid,))
+            self.db.execute("update store_info set date_released = ? where item_pid = ?",
+                            (_released_stamp(t.released), pid))
         order = self._one("select count(*) from item_to_container where container_pid = ?", container)
         self._insert("item_to_container", item_pid=pid, container_pid=container,
                      physical_order=order << 32)
@@ -175,7 +194,7 @@ class Library:
         targets = [("item", "pid"), ("avformat_info", "item_pid"), ("item_to_container", "item_pid"),
                    ("loc.location", "item_pid"), ("ext_item_view_membership", "item_pid")]
         if not keep_stats:
-            targets.append(("dyn.item_stats", "item_pid"))
+            targets += [("dyn.item_stats", "item_pid"), ("store_info", "item_pid")]
         for table, col in targets:
             self.db.execute(f"delete from {table} where {col} = ?", (pid,))
         for table, ref in (("album", "album_pid"), ("item_artist", "artist_pid"),
@@ -200,7 +219,9 @@ class Library:
         location = row[14]
         return media.Track(
             pathlib.Path(location), *text, *[v or 0 for v in row[6:12]], int(row[12] or 0),
-            row[13] or 0, pathlib.PurePosixPath(location).suffix, row[15])
+            row[13] or 0, pathlib.PurePosixPath(location).suffix, row[15],
+            released=_released_day(self._one(
+                "select date_released from store_info where item_pid = ?", pid)))
 
     def update(self, pid, changes):
         """Modifie les métadonnées en conservant identifiant, fichier, pochette et playlists."""

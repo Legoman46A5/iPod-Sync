@@ -31,6 +31,17 @@ def track(title, artist="Été", album="Album", **kw):
 
 
 class LibraryTests(unittest.TestCase):
+    def test_release_date(self):
+        stored = "select date_released from store_info where item_pid = ?"
+        pid, _ = self.lib.add(track("Daté", released="2013-05-17"))
+        self.assertEqual(self.lib.details(pid).released, "2013-05-17")
+        self.lib.update(pid, {"title": "Renommé"})
+        self.assertEqual(self.lib.details(pid).released, "2013-05-17")
+        self.lib.remove(pid)
+        self.assertIsNone(self.lib._one(stored, pid))
+        self.assertEqual(media.full_date("20130517"), "2013-05-17")
+        self.assertEqual(media.full_date("2013"), "")
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = pathlib.Path(self.tmp.name)
