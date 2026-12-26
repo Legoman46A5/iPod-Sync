@@ -6,9 +6,10 @@
 
 # iPod Sync
 
-**Redonne vie à un vieil iPod touch, depuis macOS et sans iTunes.** 🎵
+**Redonne vie à un vieil iPod touch, depuis macOS ou Windows, sans passer par iTunes.** 🎵
 
 ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-000000?logo=apple&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Interface](https://img.shields.io/badge/interface-PySide6-41CD52?logo=qt&logoColor=white)
 ![iPod](https://img.shields.io/badge/iPod%20touch%202G-iOS%204.2.1-8E8E93)
@@ -23,16 +24,17 @@
 - 🔎 **Chercher sur YouTube Music**, écouter, puis envoyer vers l'iPod
 - 🖼️ **Pochettes**, modification des titres et **listes de lecture**
 - 💿 **Vue par albums**, place restante et repérage des doublons
-- 💾 **Sauvegarde** de la bibliothèque et export des morceaux vers le Mac
+- 💾 **Sauvegarde** de la bibliothèque et export des morceaux vers l'ordinateur
 
 > Conçu et essayé sur un iPod touch 2G (MC086NF, iOS 4.2.1). Ajout, lecture et pochettes sont
 > validés sur l'appareil : voir le [rapport de compatibilité](docs/COMPATIBILITE.md).
 
-## 🪟 Windows
+## 🪟 Application Windows
+iPod Sync existe aussi pour Windows 10 et 11 (64 bits).
 Version construite et contrôlée automatiquement, et essayée avec un iPod.
 
 1. Installer « Appareils Apple » (Microsoft Store) ou iTunes, pour le pilote USB.
-   Sans iTunes (iPod touch 2G seulement ; dans les versions après la 0.2.0) : branchez l’iPod puis cochez « Utiliser iPod Sync sans iTunes » dans l’installateur ; le pilote USB d’Apple reste nécessaire.
+   Sans iTunes (iPod touch 2G seulement ; à partir de la version 0.3.0) : branchez l’iPod puis cochez « Utiliser iPod Sync sans iTunes » dans l’installateur ; le pilote USB d’Apple reste nécessaire.
 2. Télécharger `iPod-Sync-Windows-Setup.exe` dans la [dernière release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
 3. Le lancer et suivre l'installation (sans mot de passe administrateur).
 
@@ -44,7 +46,7 @@ Version construite et contrôlée automatiquement, et essayée avec un iPod.
 - [x] Envoi depuis YouTube Music
 - [x] Vue par albums, place libre et repérage des doublons
 - [x] Application en français et en anglais
-- [x] Installateur `.dmg`
+- [x] Installateurs pour Mac (`.dmg`) et Windows (`.exe`)
 - [x] Version Windows, essayée avec un iPod
 
 **Idées pour la suite** (sans date prévue)
@@ -54,15 +56,16 @@ Version construite et contrôlée automatiquement, et essayée avec un iPod.
 - [ ] Essayer une bibliothèque de plusieurs centaines de morceaux
 
 ## 📦 Téléchargement
-Installateur Mac et version Windows : [dernière release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
+Installateurs Mac et Windows : [dernière release](https://github.com/Legoman46A5/iPod-Sync/releases/latest).
 
-## 🚀 Installation et application
+## 🚀 Construire l'application Mac depuis les sources
     sh scripts/installer.sh
     sh scripts/construire_app.sh     # produit dist/iPod Sync.app (autonome, sans Homebrew à l’usage)
     sh scripts/construire_dmg.sh     # produit dist/iPod Sync.dmg, l'installateur
     .venv/bin/python -m ipodsync.gui # ou lancer l'interface sans construire
 
-Les sauvegardes de l'application vont dans `~/Library/Application Support/iPodSync/`,
+Les sauvegardes de l'application vont dans `~/Library/Application Support/iPodSync/` sur Mac
+et `%LOCALAPPDATA%\iPodSync\` sous Windows,
 celles de la ligne de commande dans `./sauvegardes/`. Les 20 plus récentes de chaque dossier sont
 conservées, les plus anciennes sont effacées automatiquement.
 
@@ -81,7 +84,7 @@ conservées, les plus anciennes sont effacées automatiquement.
     python3 -m ipodsync restaurer sauvegardes/DATE
 
 ## 🌍 Langues
-L'application est en français si le Mac est en français, en anglais sinon. La ligne de commande
+L'application est en français si l'ordinateur est en français, en anglais sinon. La ligne de commande
 reste en français.
 
 ## 🧪 Tests
